@@ -28,44 +28,100 @@ export class Dialogue {
     const g = c.getContext('2d');
     g.fillStyle = '#e6edc9';
     g.fillRect(0, 0, 200, 200);
+    // Rounded puppy portrait: long floppy ears, big eyes, blush and a tiny smile.
     g.fillStyle = friend.color;
+    for (const s of [-1, 1]) {
+      g.save();
+      g.translate(100 + s * 62, 112);
+      g.rotate(s * 0.5);
+      g.beginPath();
+      g.ellipse(0, 14, 20, 56, 0, 0, 7);
+      g.fill();
+      g.restore();
+      g.save();
+      g.translate(100 + s * 64, 116);
+      g.rotate(s * 0.5);
+      g.fillStyle = 'rgba(255,255,255,.22)';
+      g.beginPath();
+      g.ellipse(0, 18, 9, 38, 0, 0, 7);
+      g.fill();
+      g.restore();
+      g.fillStyle = friend.color;
+    }
     g.beginPath();
-    g.ellipse(100, 125, 65, 68, 0, 0, 7);
+    g.ellipse(100, 100, 64, 58, 0, 0, 7);
+    g.fill();
+    g.fillStyle = '#fff7ef';
+    g.beginPath();
+    g.ellipse(100, 120, 36, 30, 0, 0, 7);
     g.fill();
     for (const s of [-1, 1]) {
+      g.fillStyle = '#33282c';
       g.beginPath();
-      g.ellipse(100 + s * 44, 67, 22, 30, s * 0.3, 0, 7);
+      g.ellipse(100 + s * 26, 98, 10, 13, 0, 0, 7);
+      g.fill();
+      g.fillStyle = '#fffdf5';
+      g.beginPath();
+      g.arc(97 + s * 26, 94, 3.2, 0, 7);
+      g.fill();
+      g.fillStyle = '#ffb1c4';
+      g.beginPath();
+      g.ellipse(100 + s * 42, 118, 11, 6, 0, 0, 7);
       g.fill();
     }
-    g.fillStyle = '#ffddb7';
+    g.fillStyle = '#ff9fb4';
     g.beginPath();
-    g.ellipse(100, 142, 48, 40, 0, 0, 7);
+    g.ellipse(100, 112, 5, 3.5, 0, 0, 7);
     g.fill();
-    for (const s of [-1, 1]) {
-      g.fillStyle = '#3d3333';
-      g.beginPath();
-      g.ellipse(100 + s * 26, 119, 10, 14, 0, 0, 7);
-      g.fill();
-      g.fillStyle = '#fff9e5';
-      g.beginPath();
-      g.arc(97 + s * 26, 115, 3, 0, 7);
-      g.fill();
-    }
-    g.strokeStyle = '#865a47';
-    g.lineWidth = 3;
+    g.strokeStyle = '#8a5a5a';
+    g.lineWidth = 2.5;
     g.beginPath();
-    g.arc(100, 142, 12, 0.15, Math.PI - 0.15);
+    g.moveTo(92, 122);
+    g.quadraticCurveTo(100, 130, 108, 122);
     g.stroke();
-    if (friend.name === 'Bramble') {
-      g.fillStyle = '#fff8e7';
+    if (friend.name === 'Mocha' || friend.name === 'Chiffon') {
+      g.fillStyle = friend.name === 'Mocha' ? '#f28b82' : '#f6a85c';
       g.beginPath();
-      g.ellipse(100, 57, 48, 21, 0, 0, 7);
+      g.ellipse(140, 56, 15, 10, -0.5, 0, 7);
+      g.ellipse(164, 54, 15, 10, 0.5, 0, 7);
       g.fill();
-      for (let i = 0; i < 3; i++) {
-        g.beginPath();
-        g.arc(74 + i * 25, 42, 22, 0, 7);
-        g.fill();
+      g.fillStyle = '#fff3e0';
+      g.beginPath();
+      g.arc(152, 58, 6, 0, 7);
+      g.fill();
+    }
+    if (friend.name === 'Milk') {
+      g.fillStyle = '#ffd76e';
+      g.beginPath();
+      for (let i = 0; i < 10; i++) {
+        const a = -Math.PI / 2 + (i * Math.PI) / 5,
+          r = i % 2 ? 6 : 13;
+        g[i ? 'lineTo' : 'moveTo'](146 + Math.cos(a) * r, 58 + Math.sin(a) * r);
       }
+      g.closePath();
+      g.fill();
+    }
+    if (friend.name === 'Espresso') {
+      g.strokeStyle = '#3b2c26';
+      g.lineWidth = 3;
+      for (const s of [-1, 1]) {
+        g.beginPath();
+        g.arc(100 + s * 26, 98, 16, 0, 7);
+        g.stroke();
+      }
+      g.beginPath();
+      g.moveTo(90, 98);
+      g.quadraticCurveTo(100, 91, 110, 98);
+      g.stroke();
+    }
+    if (friend.name === 'Cappuccino') {
+      g.fillStyle = '#8a5a3c';
+      g.beginPath();
+      g.ellipse(100, 46, 42, 16, 0, 0, 7);
+      g.fill();
+      g.beginPath();
+      g.ellipse(132, 54, 34, 8, 0.1, 0, 7);
+      g.fill();
     }
     $('#portrait').replaceChildren(c);
     $('#dialogue-text').textContent = '';

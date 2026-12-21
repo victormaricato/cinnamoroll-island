@@ -156,7 +156,7 @@ function start() {
   ui.toast(
     saved
       ? 'Welcome back, little adventurer.'
-      : 'Bramble is waiting by the café. Follow the little star.',
+      : 'Mocha is waiting by the café. Follow the little star.',
   );
   if (state.finale) gatherFriends();
   persist();
@@ -547,7 +547,7 @@ if (debug) {
         point = new THREE.Vector3();
       return {
         pip: screenBounds(pip.body),
-        bramble: screenBounds(friends[0]),
+        mocha: screenBounds(friends[0]),
         bodyPitch: pip.body.rotation.x,
         heading: pip.root.rotation.y,
         cameraYaw: follow.yaw,

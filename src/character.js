@@ -214,95 +214,102 @@ export function createCinnamoroll() {
   };
 }
 
+// Five little puppy friends, each with their own coat, ears and one signature accessory.
 export function createFriend(index) {
-  const colors = ['#a66c47', '#e394ae', '#ffe2a0', '#9b81cd', '#c78758'];
+  const fur = [
+    '#a9714b', // Mocha
+    '#f9e8e1', // Milk
+    '#fff2dc', // Chiffon
+    '#6b4634', // Espresso
+    '#d2a172', // Cappuccino
+  ];
+  const earFur = ['#8a5738', '#f4cbd5', '#f5ddbc', '#553628', '#b98456'];
   const g = new THREE.Group(),
-    c = colors[index];
-  ellipsoid(g, c, 0, 0.75, 0, 0.58, 0.67, 0.46);
-  ellipsoid(g, index === 3 ? '#d4b5ed' : '#ffdab0', 0, 0.72, 0.37, 0.37, 0.42, 0.13);
-  ellipsoid(g, c, 0, 1.47, 0, 0.66, 0.57, 0.48);
+    c = fur[index],
+    e = earFur[index],
+    mat = { roughness: 0.92, metalness: 0 };
+  // Torso, head and short limbs.
+  ellipsoid(g, c, 0, 0.62, 0, 0.5, 0.58, 0.43, mat);
+  ellipsoid(g, index === 3 ? '#8a624d' : '#fff7ef', 0, 0.58, 0.34, 0.3, 0.34, 0.12, mat);
+  ellipsoid(g, c, 0, 1.35, 0, 0.72, 0.64, 0.58, mat);
   for (const s of [-1, 1]) {
-    ellipsoid(g, '#3e3038', s * 0.23, 1.52, 0.44, 0.085, 0.12, 0.055);
-    ellipsoid(g, '#fff9ed', s * 0.23 - 0.02, 1.56, 0.49, 0.026, 0.034, 0.018);
-    ellipsoid(g, '#f4a38e', s * 0.39, 1.34, 0.41, 0.1, 0.045, 0.025);
-    ellipsoid(g, c, s * 0.54, 0.8, 0, 0.17, 0.32, 0.2);
-    ellipsoid(g, c, s * 0.26, 0.18, 0.12, 0.22, 0.2, 0.3);
+    // Long floppy puppy ears.
+    const ear = new THREE.Group();
+    ear.position.set(s * 0.56, 1.63, -0.02);
+    const cap = new THREE.Mesh(new THREE.CapsuleGeometry(0.16, 0.66, 6, 12), material(e, mat));
+    cap.rotation.z = (-s * Math.PI) / 2;
+    cap.position.x = s * 0.42;
+    cap.castShadow = true;
+    ear.add(cap);
+    ear.rotation.z = -s * 0.98;
+    g.add(ear);
+    // Big friendly eyes.
+    ellipsoid(g, '#33282c', s * 0.26, 1.43, 0.5, 0.105, 0.135, 0.065, mat);
+    ellipsoid(g, '#ffffff', s * 0.26 - 0.035, 1.47, 0.56, 0.04, 0.05, 0.025, mat);
+    ellipsoid(g, '#ffb1c4', s * 0.44, 1.27, 0.44, 0.1, 0.055, 0.03, mat);
+    // Arms and feet.
+    ellipsoid(g, c, s * 0.46, 0.72, 0.04, 0.16, 0.27, 0.18, mat);
+    ellipsoid(g, c, s * 0.24, 0.16, 0.1, 0.21, 0.18, 0.28, mat);
   }
-  if (index === 0) {
-    for (let i = 0; i < 11; i++) {
-      const a = (i / 10) * Math.PI;
-      const m = new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.5, 5), material('#78503d'));
-      m.position.set(Math.cos(a) * 0.6, 1.5 + Math.sin(a) * 0.48, -0.18);
-      m.rotation.z = a - Math.PI / 2;
-      g.add(m);
-    }
-    ellipsoid(g, '#fff4dd', 0, 2.02, 0, 0.52, 0.27, 0.4);
-    ellipsoid(g, '#fff4dd', -0.2, 2.2, 0, 0.26, 0.25, 0.25);
-    ellipsoid(g, '#fff4dd', 0.15, 2.23, 0, 0.28, 0.24, 0.25);
+  ellipsoid(g, '#ff9fb4', 0, 1.32, 0.57, 0.055, 0.042, 0.035, mat);
+  tube(
+    g,
+    '#8a5a5a',
+    [
+      [-0.1, 1.24, 0.545],
+      [0, 1.21, 0.575],
+      [0.1, 1.24, 0.545],
+    ],
+    0.016,
+  );
+  if (index === 0 || index === 2) {
+    // A cheerful bow for Mocha and Chiffon.
+    const bowColor = index === 0 ? '#f28b82' : '#f6a85c';
+    const bow = new THREE.Group();
+    bow.position.set(0.5, 1.88, 0.1);
+    ellipsoid(bow, bowColor, -0.16, 0, 0, 0.17, 0.12, 0.08, mat);
+    ellipsoid(bow, bowColor, 0.16, 0, 0, 0.17, 0.12, 0.08, mat);
+    ellipsoid(bow, '#fff3e0', 0, 0, 0.04, 0.07, 0.07, 0.06, mat);
+    bow.rotation.z = -0.25;
+    g.add(bow);
   }
   if (index === 1) {
-    for (const s of [-1, 1]) {
-      ellipsoid(g, c, s * 0.4, 1.87, 0, 0.28, 0.3, 0.3);
-      ellipsoid(g, '#fff4dc', s * 0.4, 1.88, 0.22, 0.18, 0.21, 0.08);
-      ellipsoid(g, '#423739', s * 0.4, 1.9, 0.29, 0.08, 0.12, 0.05);
-    }
-    const f = starMesh('#ffd680', 0.22);
-    f.position.set(0.57, 1.86, 0.28);
-    g.add(f);
-  }
-  if (index === 2) {
-    const beak = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.29, 4), material('#eb9853'));
-    beak.rotation.x = Math.PI / 2;
-    beak.position.set(0, 1.35, 0.57);
-    g.add(beak);
-    tube(
-      g,
-      '#efb859',
-      [
-        [0, 1.95, 0],
-        [0.05, 2.2, 0],
-        [0.23, 2.15, 0],
-      ],
-      0.07,
-    );
+    // Milk's tiny yellow star hairclip.
+    const clip = starMesh('#ffd76e', 0.16);
+    clip.position.set(0.52, 1.86, 0.2);
+    g.add(clip);
   }
   if (index === 3) {
+    // Espresso's round glasses.
     for (const s of [-1, 1]) {
-      const sh = new THREE.Shape();
-      sh.moveTo(0, 0);
-      sh.lineTo(s * 1.2, 0.6);
-      sh.lineTo(s, 0);
-      sh.quadraticCurveTo(s * 0.65, 0.2, s * 0.7, -0.35);
-      sh.quadraticCurveTo(s * 0.4, 0, 0, -0.45);
-      const wing = new THREE.Mesh(
-        new THREE.ShapeGeometry(sh),
-        material('#8063b4', { side: THREE.DoubleSide }),
+      const rim = new THREE.Mesh(
+        new THREE.TorusGeometry(0.16, 0.025, 6, 20),
+        material('#3b2c26', mat),
       );
-      wing.position.set(s * 0.4, 1, 0);
-      g.add(wing);
-      const ear = new THREE.Mesh(new THREE.ConeGeometry(0.23, 0.65, 3), material(c));
-      ear.position.set(s * 0.39, 2, 0);
-      g.add(ear);
-    }
-  }
-  if (index === 4) {
-    for (const s of [-1, 1]) {
-      ellipsoid(g, '#774d40', s * 0.25, 1.5, 0.39, 0.24, 0.2, 0.1);
-      ellipsoid(g, '#332c30', s * 0.25, 1.52, 0.49, 0.08, 0.1, 0.04);
-      const ear = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.48, 3), material(c));
-      ear.position.set(s * 0.43, 1.99, 0);
-      g.add(ear);
+      rim.position.set(s * 0.26, 1.43, 0.55);
+      g.add(rim);
+      ellipsoid(g, '#d9efff', s * 0.26, 1.43, 0.545, 0.145, 0.145, 0.02, {
+        transparent: true,
+        opacity: 0.25,
+        roughness: 0.1,
+      });
     }
     tube(
       g,
-      '#92563d',
+      '#3b2c26',
       [
-        [0, 0.5, -0.3],
-        [0.5, 0.5, -0.7],
-        [0.8, 0.8, -0.7],
+        [-0.1, 1.44, 0.56],
+        [0, 1.46, 0.58],
+        [0.1, 1.44, 0.56],
       ],
-      0.22,
+      0.022,
     );
+  }
+  if (index === 4) {
+    // Cappuccino's little painter's cap.
+    ellipsoid(g, '#8a5a3c', 0, 1.9, -0.02, 0.44, 0.2, 0.42, mat);
+    ellipsoid(g, '#8a5a3c', 0, 1.84, 0.44, 0.34, 0.085, 0.26, mat);
+    ellipsoid(g, '#c98a5a', 0, 2.06, -0.02, 0.06, 0.05, 0.06, mat);
   }
   return g;
 }

@@ -190,13 +190,13 @@ try {
     const p = window.__game.waypoint('npc', 0);
     window.__game.teleport(p.x - 6.6, p.y, p.z - 0.2);
     window.__game.face(-0.3);
-    window.__game.setView(-0.4, 0.23, 8.8, { x: 2.45, y: 0, z: -0.75 });
+    window.__game.setView(-0.22, 0.23, 8.8, { x: 2.45, y: 0, z: -0.75 });
   });
-  await capture(page, '13-friends-bramble');
+  await capture(page, '13-friends-mocha');
   const friends = await presentation(page);
   clearCharacter(friends.pip, 1440, 900);
-  clearCharacter(friends.bramble, 1440, 900);
-  assert.ok(friends.pip.right < friends.bramble.left, 'Cinnamoroll does not obscure Bramble');
+  clearCharacter(friends.mocha, 1440, 900);
+  assert.ok(friends.pip.right < friends.mocha.left, 'Cinnamoroll does not obscure Mocha');
   await page.evaluate(() => window.__game.setView(0, 0.32, 9));
   await gather(page, 0);
   await introduce(page, 1);

@@ -1,6 +1,6 @@
 # Cinnamoroll: Cloudberry Island
 
-A fan-made 3D storybook adventure starring Cinnamoroll: a little white puppy with very long floppy ears, big sky-blue eyes, rosy cheeks and a curly cinnamon-roll tail. Together with the island’s five original friends he brings the Star Festival lantern back to life. Not affiliated with or endorsed by Sanrio.
+A fan-made 3D storybook adventure starring Cinnamoroll: a little white puppy with very long floppy ears, big sky-blue eyes, rosy cheeks and a curly cinnamon-roll tail. Mocha, Milk, Chiffon, Espresso and Cappuccino help him bring the Star Festival lantern back to life. Not affiliated with or endorsed by Sanrio.
 
 Everything visual and audible is made locally: Three.js geometry, canvas signs and portraits, illustrated PNGs generated with `pngjs`, shader water and grass, and a WebAudio music-box waltz. No remote assets, analytics, accounts, or runtime third-party requests.
 
@@ -28,7 +28,7 @@ Open the localhost URL printed by Vite. The build uses `base: './'`, so the `dis
 | --- | --- |
 | WASD / arrows | Move relative to the camera |
 | Space | Jump; press once more in the air to flutter |
-| Hold Shift | Spread your long ears and glide after meeting Petal |
+| Hold Shift | Spread your long ears and glide after meeting Milk |
 | E | Talk, advance dialogue, gather a star, or light the lantern |
 | Drag mouse | Orbit the camera |
 | Mouse wheel | Zoom |
@@ -36,13 +36,13 @@ Open the localhost URL printed by Vite. The build uses `base: './'`, so the `dis
 
 On touch screens, use the left joystick, swipe the scene to orbit, pinch to zoom, and use Jump, Glide (hold), and Talk/Take/Place. Tap dialogue or Continue to reveal and advance text. Portrait and landscape layouts account for safe areas and disable page scrolling.
 
-Follow the star compass. Bramble starts the adventure at the café. Each recovered star leads to the next friend:
+Follow the star compass. Mocha starts the adventure at the café. Each recovered star leads to the next friend:
 
-1. **Bramble / Café Meadow:** explore the garden maze.
-2. **Petal / Milk Pond:** spread your ears, ride the marked updraft, and glide to the cloud. Swimming is safe.
-3. **Sunny / Whisper Waterfall:** jump and flutter up the peach stepping stones behind the curtain.
-4. **Inky / Crystal Grotto:** follow the glowing crystal trail.
-5. **Maple / Cinnamon Root Wall:** climb the spiral ledges, then cross to the last golden cloud.
+1. **Mocha / Café Meadow:** explore the garden maze.
+2. **Milk / Milk Pond:** spread your ears, ride the marked updraft, and glide to the cloud. Swimming is safe.
+3. **Chiffon / Whisper Waterfall:** jump and flutter up the peach stepping stones behind the curtain.
+4. **Espresso / Crystal Grotto:** follow the glowing crystal trail.
+5. **Cappuccino / Cinnamon Root Wall:** climb the spiral ledges, then cross to the last golden cloud.
 
 Bring five stars to the summit lantern. Friends gather, the lights glow, confetti falls, and the ending offers free roaming. Progress, position, and settings save automatically. If stuck, use **Pause → Return to the trail**. Reset requires a second tap.
 
@@ -74,7 +74,7 @@ npm run test:e2e
 
 The E2E script starts the **production preview on `127.0.0.1:4173`**, launches installed Google Chrome with Playwright's `channel: 'chrome'` in a fresh ephemeral headless context, and closes the browser and preview in `finally`. Chrome must already be installed; no browser download or personal browser profile is used.
 
-It covers desktop 1440×900 and touch mobile 390×844: real Start, movement, jump/flutter, dialogue advancement, unlocked airborne gliding, swimming, five genuine collection triggers, visible finale, save/continue, touch joystick/buttons, landscape layout, offline reload, nonblank canvas pixels, and no console/page errors or remote requests. It also checks the airborne title and mobile clearance, front three-quarter detail, a real pond-exit shake with visible droplets, and clear café framing for Cinnamoroll and Bramble. It writes thirteen PNGs to `screenshots/`; see [capture details](screenshots/README.md).
+It covers desktop 1440×900 and touch mobile 390×844: real Start, movement, jump/flutter, dialogue advancement, unlocked airborne gliding, swimming, five genuine collection triggers, visible finale, save/continue, touch joystick/buttons, landscape layout, offline reload, nonblank canvas pixels, and no console/page errors or remote requests. It also checks the airborne title and mobile clearance, front three-quarter detail, a real pond-exit shake with visible droplets, and clear café framing for Cinnamoroll and Mocha. It writes thirteen PNGs to `screenshots/`; see [capture details](screenshots/README.md).
 
 To inspect locally, `?debug=1` on a loopback host exposes:
 

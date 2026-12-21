@@ -14,7 +14,7 @@
 10. `10-mobile-play.png`
 11. `11-cinnamoroll-closeup.png` — Cinnamoroll from the front three-quarter angle in Café Meadow, with the full silhouette and facial detail visible.
 12. `12-shake-dry.png` — Cinnamoroll during a real swimming-to-shore transition, with the animated shake and live droplets.
-13. `13-friends-bramble.png` — Cinnamoroll and Bramble at the café, framed together with both faces and feet clear.
+13. `13-friends-mocha.png` — Cinnamoroll and Mocha at the café, framed together with both faces and feet clear.
 
 All thirteen PNGs are naturally rendered in-engine and captured from the production build using Playwright with installed Chrome. No compositing, image generation, downloaded assets or post-processing is used. The mobile screenshots use touch viewport emulation.
 

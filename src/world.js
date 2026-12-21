@@ -125,13 +125,14 @@ export function createWorld(scene) {
   }
   for (const s of [-1, 1]) {
     cylinder(cafe, '#bd8660', s * 4, 1.7, 5, 0.09, 0.09, 3.4);
+    box(cafe, '#8b624d', s * 1.7, 4.25, 4.46, 0.12, 1.6, 0.18);
     box(cafe, '#a0d8cf', s * 2.5, 2.1, 3.04, 1.6, 1.65, 0.08);
     box(cafe, '#fff5d6', s * 2.5, 2.1, 3.12, 1.7, 0.09, 0.1);
     box(cafe, '#fff5d6', s * 2.5, 2.1, 3.12, 0.09, 1.7, 0.1);
   }
   box(cafe, '#8b624d', 0, 1.4, 3.04, 1.5, 2.8, 0.15);
   ellipsoid(cafe, '#ffd879', 0.45, 1.4, 3.16, 0.08, 0.08, 0.07);
-  textSign(cafe, 'BRAMBLE’S', 0, 4.7, 3.16, 4.6, 1);
+  textSign(cafe, 'MOCHA’S', 0, 4.7, 4.58, 4.6, 1);
   textSign(cafe, 'BAKERY & BUNS', 0, 3.95, 3.18, 3.5, 0.55);
   cylinder(cafe, '#fff0d1', 2.5, 6.8, -1, 0.45, 0.55, 2);
   ellipsoid(cafe, '#f9e6b2', 0, 6.7, 0, 1.3, 0.65, 0.65);
