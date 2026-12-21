@@ -12,6 +12,7 @@ try {
   await page.goto(process.env.GAME_URL || 'http://127.0.0.1:4176/?debug=1');
   await page.waitForFunction(() => window.__game);
   await page.locator('#start').click();
+  if (await page.locator('#intro').isVisible()) await page.locator('#intro-skip').click();
   assert.ok(
     await page.evaluate(() => typeof window.__game.getGraphics === 'function'),
     'graphics diagnostics exposed on loopback debug',
@@ -32,6 +33,7 @@ try {
   const read = () => page.evaluate(() => window.__game.getGraphics());
   async function quality(tier) {
     await page.keyboard.press('Escape');
+    await page.locator('[data-tab="settings"]').click();
     await page.locator('#quality').selectOption(tier);
     await page.locator('#resume').click();
     await page.waitForTimeout(400);
@@ -96,6 +98,7 @@ try {
     'G closes tuner while a slider is focused',
   );
   await page.keyboard.press('Escape');
+  await page.locator('[data-tab="settings"]').click();
   await page.locator('#swim-camera').selectOption('underwater');
   await page.locator('#resume').click();
   await page.evaluate(() => window.__game.teleport(window.__game.waypoint('pond')));

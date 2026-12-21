@@ -26,7 +26,20 @@ async function waypoint(p, kind, index = 0) {
 }
 async function talk(p, i) {
   await waypoint(p, 'npc', i);
+  if (i === 0) {
+    // Frame both friends side by side rather than hiding Mocha behind an ear.
+    await p.evaluate(() => {
+      window.__game.setView(-0.74, 0.2, 9.2, { x: -0.85, y: -0.62, z: -0.85 });
+      window.__game.face(-1.15);
+    });
+  }
   await p.keyboard.press('KeyE');
+  if (i === 0) {
+    await p.waitForFunction(() =>
+      document.querySelector('#dialogue-text').textContent.endsWith('Açúcar.'),
+    );
+    await capture(p, '18-dialogue');
+  }
   for (let j = 0; j < 12 && (await p.evaluate(() => window.__game.getState().dialogue)); j++) {
     await p.keyboard.press('KeyE');
     await p.waitForTimeout(30);
@@ -49,8 +62,18 @@ try {
   await p.goto(base);
   await p.waitForFunction(() => window.__game);
   await capture(p, '01-title');
-  await p.locator('#start').click();
+  await p.locator('[data-open="help"]').first().click();
+  await capture(p, '14-como-jogar');
   await p.keyboard.press('Escape');
+  await p.locator('#start').click();
+  if (await p.locator('#intro').isVisible()) {
+    await capture(p, '15-intro');
+    await p.locator('#intro-skip').click();
+  }
+  await p.keyboard.press('Escape');
+  await capture(p, '16-diario');
+  await p.locator('[data-tab="settings"]').click();
+  await capture(p, '17-ajustes');
   await p.locator('#quality').selectOption('high');
   await p.locator('#resume').click();
   await waypoint(p, 'npc', 0);
@@ -81,10 +104,12 @@ try {
   });
   await capture(p, '04-swimming');
   await p.keyboard.press('Escape');
+  await p.locator('[data-tab="settings"]').click();
   await p.locator('#swim-camera').selectOption('underwater');
   await p.locator('#resume').click();
   await capture(p, '05-underwater');
   await p.keyboard.press('Escape');
+  await p.locator('[data-tab="settings"]').click();
   await p.locator('#swim-camera').selectOption('surface');
   await p.locator('#resume').click();
   await gather(p, 1);
@@ -112,6 +137,7 @@ try {
   await gather(p, 4);
   await waypoint(p, 'lantern');
   await p.keyboard.press('KeyE');
+  await capture(p, '21-finale');
   await p.locator('#free-roam').click();
   await p.evaluate(() => {
     window.__game.teleport(-38, 18, -48.5);
@@ -134,8 +160,14 @@ try {
   await phone.goto(base);
   await phone.waitForFunction(() => window.__game);
   await capture(phone, '10-mobile-title');
+  await phone.locator('[data-open="help"]').first().tap();
+  await capture(phone, '19-mobile-help');
+  await phone.locator('#help [data-close]').first().tap();
   await phone.locator('#start').tap();
+  if (await phone.locator('#intro').isVisible()) await phone.locator('#intro-skip').tap();
   await capture(phone, '11-mobile-play');
+  await phone.setViewportSize({ width: 844, height: 390 });
+  await capture(phone, '20-mobile-landscape');
   await mobile.close();
   const qualityContext = await browser.newContext({
     viewport: { width: 1600, height: 1000 },
@@ -149,8 +181,11 @@ try {
   await qualityPage.goto(base);
   await qualityPage.waitForFunction(() => window.__game);
   await qualityPage.locator('#start').click();
+  if (await qualityPage.locator('#intro').isVisible())
+    await qualityPage.locator('#intro-skip').click();
   for (const [index, tier] of ['auto', 'low'].entries()) {
     await qualityPage.keyboard.press('Escape');
+    await qualityPage.locator('[data-tab="settings"]').click();
     await qualityPage.locator('#quality').selectOption(tier);
     await qualityPage.locator('#resume').click();
     await waypoint(qualityPage, 'pond');
@@ -164,7 +199,7 @@ try {
   await qualityContext.close();
   writeJsonOutput(
     output.startsWith('screenshots')
-      ? 'tmp-llm/cinn10/final-capture-data.json'
+      ? 'tmp-llm/cinn11/final-capture-data.json'
       : path.join(output, 'capture-data.json'),
     { report, errors },
   );

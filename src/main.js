@@ -1,5 +1,13 @@
 import * as THREE from 'three';
+import '@fontsource/fredoka/latin-500.css';
+import '@fontsource/fredoka/latin-600.css';
+import '@fontsource/fredoka/latin-700.css';
+import '@fontsource/nunito/latin-500.css';
+import '@fontsource/nunito/latin-600.css';
+import '@fontsource/nunito/latin-700.css';
 import './style.css';
+import { Menus } from './menus.js';
+import { startLoading } from './loading.js';
 import { createWorld } from './world.js';
 import { terrainHeight } from './terrain.js';
 import { createCinnamoroll, createFriend } from './character.js';
@@ -26,6 +34,11 @@ import { createGraphics } from './graphics.js';
 import { createAtmosphere } from './atmosphere.js';
 import { createTrails } from './trails.js';
 import { createStream } from './stream.js';
+const finishLoading = startLoading();
+await Promise.all([
+  document.fonts.load('600 24px Fredoka'),
+  document.fonts.load('600 24px Nunito'),
+]);
 const $ = (s) => document.querySelector(s),
   canvas = $('#world');
 const renderer = new THREE.WebGLRenderer({
@@ -63,7 +76,10 @@ let saved = loadGame(),
   saveTimer = 0,
   dryTimer = 0,
   previousSwimming = false,
-  swimCamera = false;
+  swimCamera = false,
+  visualTime = 0;
+audio.music = state.settings.music;
+audio.fx = state.settings.fx;
 const player = {
   x: 0,
   y: 2,
@@ -131,8 +147,11 @@ function checkpoint() {
   return { x: x + 2, y: terrainHeight(x + 2, z + 2), z: z + 2 };
 }
 function persist() {
-  state.position = { x: player.x, y: player.y, z: player.z };
-  saveGame(state);
+  if (playing) state.position = { x: player.x, y: player.y, z: player.z };
+  if (!saveGame(state) && !ui.saveWarning) {
+    ui.saveWarning = true;
+    ui.toast('Não foi possível salvar neste navegador. Sua aventura continua aberta.');
+  }
 }
 function refresh() {
   ui.refresh(state);
@@ -154,32 +173,42 @@ function start() {
   titleCloud.visible = false;
   follow.snap();
   ui.showPlay(input.touch);
+  canvas.tabIndex = 0;
+  canvas.focus({ preventScroll: true });
   refresh();
+  ui.bindHints(state, persist);
   setQuality();
-  ui.toast(
-    saved
-      ? 'Welcome back, little adventurer.'
-      : 'Mocha is waiting by the café. Follow the little star.',
-  );
+  ui.toast(saved ? 'Que bom ter você de volta!' : 'Mocha espera você no café. Siga a estrelinha.');
   if (state.finale) gatherFriends();
   persist();
 }
-function pause(force) {
-  if (!playing || finaleOpen) return;
-  paused = typeof force === 'boolean' ? force : !paused;
-  $('#pause').hidden = !paused;
+function setPaused(value) {
+  paused = value;
   input.clear();
-  if (paused) {
-    persist();
-    $('#music').value = state.settings.music;
-    $('#fx').value = state.settings.fx;
-    $('#quality').value = state.settings.quality;
-  }
+  if (paused && playing) persist();
+  syncLayers();
+}
+function pause(force) {
+  if (!playing || finaleOpen || dialogue.active) return;
+  if (force === false) menus.closeAll();
+  else if (menus.active) menus.close();
+  else menus.open('pause');
+}
+function syncLayers() {
+  const visible = playing && !paused && !finaleOpen && !dialogue.active;
+  canvas.inert = paused || dialogue.active || finaleOpen;
+  $('#hud').hidden = !visible;
+  $('#touch-controls').hidden = !visible || !input.touch;
 }
 function target() {
   const i = currentQuest(state);
   if (i === 5)
-    return { x: -38, y: 18, z: -54, label: state.finale ? 'Festival lantern' : 'Summit lantern' };
+    return {
+      x: -38,
+      y: 18,
+      z: -54,
+      label: state.finale ? 'Lanterna do Festival' : 'Lanterna do Cume',
+    };
   if (!state.talked[i]) {
     const p = friends[i].position;
     return { x: p.x, y: p.y, z: p.z, label: QUESTS[i].name };
@@ -189,13 +218,14 @@ function target() {
     if (waypoint) return waypoint;
   }
   const g = starObjects[i];
-  return { x: g.position.x, y: g.position.y - 1.25, z: g.position.z, label: 'Sugar Star' };
+  return { x: g.position.x, y: g.position.y - 1.25, z: g.position.z, label: 'Estrela de Açúcar' };
 }
 function near(x, y, z, r = 3) {
   return Math.hypot(player.x - x, player.z - z) < r && Math.abs(player.y - y) < 3.5;
 }
 function interaction() {
   if (!playing || paused || finaleOpen) return;
+  if (menus?.active) return;
   if (dialogue.active) {
     dialogue.advance();
     return;
@@ -209,7 +239,7 @@ function interaction() {
         q = {
           ...q,
           lines: [
-            'There’s a friend looking for you along the trail. Follow the little star, and come back soon.',
+            'Tem um amigo esperando por você na trilha. Siga a estrelinha e depois volte para um abraço!',
           ],
         };
       else if (state.stars[j])
@@ -217,8 +247,8 @@ function interaction() {
           ...q,
           lines: [
             state.finale
-              ? 'Look at all that light. You did something wonderful, Cinnamoroll.'
-              : 'A star found its way home. Keep going, little friend.',
+              ? 'Olhe só essa luz, Cinnamoroll! Vou guardar esta noite no coração.'
+              : 'Uma estrelinha voltou para casa. Seus amigos estão torcendo por você!',
           ],
         };
       else {
@@ -228,9 +258,13 @@ function interaction() {
         persist();
       }
       dialogue.open(q, () => {
+        syncLayers();
+        canvas.focus({ preventScroll: true });
         refresh();
-        if (j === 1 && state.glide) ui.toast('Ears unlocked · Hold Shift / Glide in the air');
+        if (j === 1 && state.glide)
+          ui.toast('Orelhas prontas para voar! Segure Shift ou Planar no ar.');
       });
+      syncLayers();
       return;
     }
   }
@@ -238,13 +272,14 @@ function interaction() {
     const s = starObjects[i].position;
     if (near(s.x, s.y - 1.25, s.z, 2.7) && collectStar(state, i)) {
       audio.sfx('star');
+      if (state.settings.vibration) navigator.vibrate?.(35);
       burst(s.x, s.y, s.z, 35);
       refresh();
       persist();
       ui.toast(
         i === 4
-          ? 'All five stars! Bring them to the summit lantern.'
-          : `Sugar Star ${i + 1} of 5 · A little more light!`,
+          ? 'As cinco estrelas! Leve todas até a lanterna no Cume.'
+          : `Estrela de Açúcar ${i + 1} de 5 · Mais um pouquinho de luz!`,
       );
       return;
     }
@@ -259,11 +294,13 @@ function interaction() {
     $('#hud').hidden = true;
     $('#touch-controls').hidden = true;
     ui.prompt('');
-    $('#finale').hidden = false;
+    menus.open('finale');
+    $('#free-roam').focus();
     input.clear();
   }
 }
 function doJump() {
+  if (menus?.active) return;
   if (dialogue.active) {
     dialogue.advance();
     return;
@@ -280,30 +317,57 @@ const input = new Input(canvas, {
   jump: doJump,
   pause,
   orbit: (x, y) => {
-    if (playing && !paused) follow.orbit(x, y);
+    if (playing && !paused && !dialogue.active)
+      follow.orbit(
+        x * state.settings.sensitivity,
+        y * state.settings.sensitivity * (state.settings.invert ? -1 : 1),
+      );
   },
   zoom: (d) => {
-    if (playing) follow.zoom(d);
+    if (playing && !paused && !dialogue.active) follow.zoom(d);
   },
 });
 const graphics = createGraphics(renderer, scene, camera, world, input.touch);
 $('#swim-camera').onchange = (event) => {
   swimCamera = event.target.value === 'underwater';
 };
-$('#start').textContent = saved ? 'Continue the adventure ↗' : 'Let’s adventure ↗';
-$('#start').onclick = start;
+const menus = new Menus({
+  getState: () => ({ state, playing, saved }),
+  start,
+  setPaused,
+  save: () => saveGame(state),
+  audio,
+  clear: () => input.clear(),
+  exit: () => {
+    persist();
+    saved = state;
+    playing = false;
+    paused = false;
+    finaleOpen = false;
+    $('#finale').hidden = true;
+    $('#title').hidden = false;
+    titleCloud.visible = true;
+    syncLayers();
+  },
+});
+$('#start').onclick = () => {
+  if (!audio.userMuted) audio.unlock();
+  menus.begin();
+};
 $('#title-sound').onclick = () => {
   audio.toggle();
-  $('#title-sound').textContent = audio.enabled ? 'Sound on' : 'Sound off';
+  $('#title-sound').innerHTML =
+    `<svg class="icon" aria-hidden="true"><use href="#icon-sound" /></svg> ${audio.enabled ? 'Som ligado' : 'Som desligado'}`;
+  $('#title-sound').setAttribute('aria-label', audio.enabled ? 'Desativar som' : 'Ativar som');
 };
 $('#pause-button').onclick = () => pause();
-$('#resume').onclick = () => pause(false);
+$('#resume').onclick = () => menus.closeAll();
 $('#recover').onclick = () => {
   Object.assign(player, checkpoint(), { vy: 0, grounded: true });
   follow.snap();
   pause(false);
   persist();
-  ui.toast('Back on the trail, safe and sound.');
+  ui.toast('De volta à trilha, com carinho e segurança.');
 };
 $('#music').oninput = (e) => {
   state.settings.music = audio.music = Number(e.target.value);
@@ -323,7 +387,8 @@ let resetArmed = false;
 $('#reset').onclick = () => {
   if (!resetArmed) {
     resetArmed = true;
-    $('#reset-note').textContent = 'Tap again to erase your saved adventure.';
+    $('#reset-note').textContent =
+      'Tem certeza? Toque novamente para apagar esta aventura e recomeçar.';
     setTimeout(() => {
       resetArmed = false;
       $('#reset-note').textContent = '';
@@ -335,11 +400,28 @@ $('#reset').onclick = () => {
   } catch {}
   location.reload();
 };
+for (const [id, key] of [
+  ['sensitivity', 'sensitivity'],
+  ['invert-camera', 'invert'],
+  ['reduced-motion', 'reducedMotion'],
+  ['vibration', 'vibration'],
+]) {
+  const control = $('#' + id);
+  control.oninput = () => {
+    state.settings[key] = control.type === 'checkbox' ? control.checked : Number(control.value);
+    document.body.classList.toggle('reduced-motion', state.settings.reducedMotion);
+    persist();
+  };
+}
+document.body.classList.toggle('reduced-motion', state.settings.reducedMotion);
 $('#free-roam').onclick = () => {
+  menus.closeAll();
   finaleOpen = false;
   $('#finale').hidden = true;
+  canvas.inert = false;
+  canvas.focus({ preventScroll: true });
   ui.showPlay(input.touch);
-  ui.toast('The island is yours. Thank you for playing.');
+  ui.toast('A ilha é sua. Obrigado por viver esta aventura!');
 };
 function gatherFriends() {
   friends.forEach((f, i) => {
@@ -379,7 +461,7 @@ function updatePlay(dt) {
   if (Math.hypot(player.x, player.z) > 100 || player.y < -12 || !Number.isFinite(player.y)) {
     Object.assign(player, checkpoint(), { vy: 0 });
     follow.snap();
-    ui.toast('The breeze brought you back to the trail.');
+    ui.toast('A brisa trouxe você de volta à trilha.');
   }
   if (player.swimming && !previousSwimming) {
     audio.sfx('splash');
@@ -418,24 +500,23 @@ function updatePlay(dt) {
     for (let i = 0; i < friends.length; i++) {
       const p = friends[i].position;
       if (near(p.x, p.y, p.z, 3.5))
-        prompt = `${input.touch ? 'Tap Talk' : 'E'} · Talk to ${QUESTS[i].name}`;
+        prompt = `${input.touch ? 'Falar' : 'E'} · Falar com ${QUESTS[i].name}`;
     }
     const qi = currentQuest(state);
     if (qi < 5 && state.talked[qi]) {
       const p = starObjects[qi].position;
       if (near(p.x, p.y - 1.25, p.z, 2.7))
-        prompt = `${input.touch ? 'Tap Take' : 'E'} · Gather Sugar Star`;
+        prompt = `${input.touch ? 'Pegar' : 'E'} · Recolher Estrela de Açúcar`;
     }
     if (qi === 5 && near(-38, 18, -54, 3.5) && !state.finale)
-      prompt = `${input.touch ? 'Tap Place' : 'E'} · Light the festival lantern`;
+      prompt = `${input.touch ? 'Acender' : 'E'} · Acender a Lanterna do Festival`;
   }
   ui.prompt(prompt);
-  let loc = 'Café Meadow';
-  if (player.x > 10 && player.z > -15) loc = 'Milk Pond';
-  if (player.x > 30 && player.z < -18) loc = 'Whisper Waterfall';
-  if (player.z < -44 && player.x > 10) loc = 'Crystal Grotto';
-  if (player.x < -22 && player.z < -32)
-    loc = player.y > 14 ? 'Starlight Summit' : 'Cinnamon Root Wall';
+  let loc = 'Campo do Café';
+  if (player.x > 10 && player.z > -15) loc = 'Lago do Leite';
+  if (player.x > 30 && player.z < -18) loc = 'Cachoeira Sussurro';
+  if (player.z < -44 && player.x > 10) loc = 'Gruta de Cristal';
+  if (player.x < -22 && player.z < -32) loc = player.y > 14 ? 'Cume' : 'Raiz de Canela';
   ui.location(loc);
   saveTimer += dt;
   if (saveTimer > 3) {
@@ -459,23 +540,35 @@ function frame(now) {
     dt = Math.min(0.04, raw || 0.016);
   last = now;
   elapsed += dt;
-  audio.update();
+  if (!state.settings.reducedMotion) visualTime += dt;
+  audio.update({
+    position: playing ? player : null,
+    finale: state.finale,
+    moving:
+      playing &&
+      !paused &&
+      !finaleOpen &&
+      !dialogue.active &&
+      Math.hypot(input.read(follow.yaw).x, input.read(follow.yaw).z) > 0.1,
+    grounded: player.grounded,
+    underwater: player.swimming && swimCamera,
+  });
   dialogue.update(dt);
   ui.update(dt);
   if (playing) updatePlay(dt);
   else {
     const mobile = innerWidth < 600;
     const landscape = innerWidth / innerHeight > 1.9;
-    pip.root.position.set(8, 7.95 + Math.sin(elapsed * 0.7) * 0.13, 15);
+    pip.root.position.set(8, 7.95 + Math.sin(visualTime * 0.7) * 0.13, 15);
     // Keep the full ear span inside tall portrait viewports throughout the idle sway.
     const portraitScale = Math.min(1.55, (2.85 * innerWidth) / innerHeight);
     pip.root.scale.setScalar(mobile ? portraitScale : landscape ? 1.65 : 2.2);
-    pip.root.rotation.y = 0.12 + Math.sin(elapsed * 0.35) * 0.1;
-    pip.update(elapsed, dt, { grounded: false, airborne: true });
-    titleCloud.position.y = 6.8 + Math.sin(elapsed * 0.7) * 0.13;
+    pip.root.rotation.y = 0.12 + Math.sin(visualTime * 0.35) * 0.1;
+    pip.update(visualTime, dt, { grounded: false, airborne: true });
+    titleCloud.position.y = (mobile ? 5.85 : 6.58) + Math.sin(visualTime * 0.7) * 0.13;
     if (mobile) {
       camera.position.set(8, 12.5, 35);
-      camera.lookAt(8, 12.1, 14);
+      camera.lookAt(8, 9.75, 14);
     } else {
       camera.position.set(11, 13, 35);
       camera.lookAt(-2.8, 7.6, 1);
@@ -506,19 +599,20 @@ function frame(now) {
     } else particlePos[i * 3 + 1] = -999;
   }
   particleGeo.attributes.position.needsUpdate = true;
-  world.update(dt, elapsed, pip.root.position, state.finale);
-  atmosphere.update(elapsed, world.getDusk());
-  stream.update(elapsed);
+  world.update(dt, visualTime, pip.root.position, state.finale);
+  atmosphere.update(visualTime, world.getDusk());
+  stream.update(visualTime);
   if (playing) trails.update(dt, elapsed, player);
   const underwater = playing && player.swimming && swimCamera;
   if (underwater) {
     camera.position.copy(underwaterPosition(player, follow.yaw, camera.aspect, elapsed));
     camera.lookAt(player.x, 0.95, player.z);
   }
-  graphics.render(dt, elapsed, pip.root.position, raw, underwater);
+  graphics.render(dt, visualTime, pip.root.position, raw, underwater);
+  finishLoading();
 }
 requestAnimationFrame(frame);
-$('#loading').hidden = true;
+
 addEventListener('pagehide', () => {
   if (playing) persist();
 });
@@ -638,5 +732,10 @@ if (debug) {
     },
   };
 }
-if ('serviceWorker' in navigator && !debug)
+if (
+  'serviceWorker' in navigator &&
+  !debug &&
+  !globalThis.__CLOUDBERRY_STANDALONE__ &&
+  /^https?:$/.test(location.protocol)
+)
   navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`).catch(() => {});

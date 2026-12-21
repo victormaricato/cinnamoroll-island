@@ -3,79 +3,79 @@ export const SAVE_KEY = 'pip-cloudberry-v1';
 export const QUESTS = [
   {
     name: 'Mocha',
-    species: 'the café baker',
+    species: 'o padeiro do café',
     color: '#a9714b',
-    place: 'Café Meadow',
-    title: 'A little sweetness',
-    hint: 'Talk to Mocha by the café.',
-    task: 'Find the Sugar Star in Mocha’s garden maze.',
+    place: 'Campo do Café',
+    title: 'Um pouquinho de doçura',
+    hint: 'Converse com Mocha perto do café.',
+    task: 'Encontre a Estrela de Açúcar no labirinto do jardim do Mocha.',
     npc: [-9, 0, 7],
     star: [-22, 0, -12],
     lines: [
-      'Oh, Cinnamoroll! The Star Festival lantern lost its five Sugar Stars.',
-      'One landed in my garden maze. Follow the golden garden path. I’ll keep a cinnamon roll warm for you.',
+      'Cinnamoroll, que bom que você chegou! A Lanterna do Festival perdeu suas cinco Estrelas de Açúcar.',
+      'Uma caiu no meu labirinto! Siga o caminho dourado entre as flores. Vou guardar um pãozinho de canela quentinho para você.',
     ],
   },
   {
     name: 'Milk',
-    species: 'the pond dreamer',
+    species: 'a sonhadora do lago',
     color: '#f4cbd5',
-    place: 'Milk Pond',
-    title: 'Ears on the breeze',
-    hint: 'Meet Milk at the edge of Milk Pond.',
-    task: 'Ride the updraft and glide with your ears to the cloud above Milk Pond.',
+    place: 'Lago do Leite',
+    title: 'Orelhas ao vento',
+    hint: 'Encontre Milk na margem do Lago do Leite.',
+    task: 'Pegue a corrente de ar e plane com suas orelhas até a nuvem sobre o Lago do Leite.',
     npc: [12, 0, 12],
     star: [29, 10, 0],
     lines: [
-      'The pond is wearing the sky today. Isn’t it lovely?',
-      'Spread your long ears wide and hold Shift or Glide in the air! The sparkling breeze will lift you to that cloud.',
-      'If you miss, just paddle to the shore and try again. There’s no hurry.',
+      'Hoje o lago vestiu o céu... Você também viu? Dá vontade de sonhar de olhos abertos!',
+      'Abra bem as orelhas e segure Shift ou Planar no ar! Aquela brisa brilhante vai levar você até a nuvem.',
+      'Se cair na água, nade até a margem e tente de novo. As nuvens sabem esperar.',
     ],
   },
   {
     name: 'Chiffon',
-    species: 'the songful puppy',
+    species: 'a cantora da cachoeira',
     color: '#f5ddbc',
-    place: 'Whisper Waterfall',
-    title: 'Behind the silver curtain',
-    hint: 'Find Chiffon beside Whisper Waterfall.',
-    task: 'Jump up the stepping stones behind the waterfall.',
+    place: 'Cachoeira Sussurro',
+    title: 'Atrás da cortina prateada',
+    hint: 'Encontre Chiffon ao lado da Cachoeira Sussurro.',
+    task: 'Pule pelas pedras cor de pêssego atrás da cachoeira.',
     npc: [38, 0, -24],
     star: [46, 7, -36],
     lines: [
-      'I heard a star singing behind the waterfall! Or maybe it was me.',
-      'Hop along the peach stones. Tap Jump again in the air for a little ear-flutter. You’ve got this!',
+      'Ouvi uma estrela cantando atrás da cachoeira! Ou será que era o meu eco? Vamos descobrir!',
+      'Pule pelas pedras cor de pêssego. Aperte Pular outra vez no ar para bater as orelhas e flutuar. Você consegue!',
     ],
   },
   {
     name: 'Espresso',
-    species: 'the quiet stargazer',
+    species: 'o estudioso da gruta',
     color: '#6b4634',
-    place: 'Crystal Grotto',
-    title: 'A light in the hush',
-    hint: 'Meet Espresso at the grotto entrance.',
-    task: 'Follow the glowing crystals into the grotto.',
+    place: 'Gruta de Cristal',
+    title: 'Uma luz no silêncio',
+    hint: 'Encontre Espresso na entrada da Gruta de Cristal.',
+    task: 'Siga os cristais luminosos para dentro da gruta.',
     npc: [36, 0, -47],
     star: [28, 3, -56],
     lines: [
-      'Hello, little cloud-puppy. Welcome to my quiet corner.',
-      'The crystals remember where the star fell. Follow their glow. Even a small light can show the way.',
+      'Olá, Cinnamoroll. Entre com calma. Aqui até os pensamentos fazem menos barulho.',
+      'Os cristais guardaram o brilho da estrela que caiu. Siga a luz deles. Às vezes, uma luz pequenina já mostra o caminho inteiro.',
     ],
   },
   {
     name: 'Cappuccino',
-    species: 'the trail painter',
+    species: 'o pintor da raiz',
     color: '#d2a172',
-    place: 'Cinnamon Root Wall',
-    title: 'The way up is together',
-    hint: 'Meet Cappuccino at Cinnamon Root Wall.',
-    task: 'Climb the spiral root steps. Glide to the last Sugar Star.',
+    place: 'Raiz de Canela',
+    title: 'Juntos até o céu',
+    hint: 'Encontre Cappuccino na Raiz de Canela.',
+    task: 'Suba os degraus da raiz em espiral. Plane até a última Estrela de Açúcar.',
     npc: [-22, 0, -40],
     star: [-50, 19, -56],
     lines: [
-      'A big climb is just a lot of little steps, Cinnamoroll.',
-      'Follow my spiral root trail to the top. Take a breath, then glide to the golden cloud.',
-      'Bring all five stars to the summit lantern. We’ll meet you there.',
+      'Sabe, Cinnamoroll? Toda grande subida começa com um passinho. Eu pintei a trilha para você!',
+      'Siga a raiz em espiral até o alto. Respire fundo e plane até a nuvem dourada. A vista vale cada passinho.',
+      'Leve as cinco estrelas à Lanterna do Festival, lá no Cume. Vamos encontrar você para iluminar a noite juntos!',
     ],
   },
 ];
@@ -83,12 +83,22 @@ export function freshState() {
   return {
     version: 1,
     started: true,
+    introSeen: false,
+    hints: [],
     talked: [false, false, false, false, false],
     stars: [false, false, false, false, false],
     glide: false,
     finale: false,
     position: { x: 0, y: 2, z: 16 },
-    settings: { music: 0.35, fx: 0.65, quality: 'auto' },
+    settings: {
+      music: 0.35,
+      fx: 0.65,
+      quality: 'auto',
+      sensitivity: 1,
+      invert: false,
+      reducedMotion: false,
+      vibration: true,
+    },
   };
 }
 export function talkTo(s, i) {
@@ -147,7 +157,23 @@ export function loadGame(storage) {
       ...freshState(),
       ...s,
       glide: s.talked[1],
+      introSeen: s.introSeen === undefined ? true : s.introSeen === true,
+      hints: Array.isArray(s.hints)
+        ? [
+            ...new Set(
+              s.hints.filter(
+                (hint) => typeof hint === 'string' && /^[a-z][a-z-]{0,31}$/.test(hint),
+              ),
+            ),
+          ].slice(0, 32)
+        : [],
       settings: {
+        sensitivity: Number.isFinite(s.settings?.sensitivity)
+          ? Math.max(0.4, Math.min(2, s.settings.sensitivity))
+          : 1,
+        invert: s.settings?.invert === true,
+        reducedMotion: s.settings?.reducedMotion === true,
+        vibration: typeof s.settings?.vibration === 'boolean' ? s.settings.vibration : true,
         music: Number.isFinite(s.settings?.music)
           ? Math.max(0, Math.min(1, s.settings.music))
           : 0.35,
@@ -164,9 +190,9 @@ export function loadGame(storage) {
 
 export function pondWaypoint(p) {
   if (p.y >= 16 || (p.y >= 9.5 && Math.hypot(p.x - 29, p.z) < 4)) return null;
-  if (Math.hypot(p.x - 13, p.z - 6) < 3.6) return { x: 13, y: 16, z: 6, label: 'Ride the breeze' };
+  if (Math.hypot(p.x - 13, p.z - 6) < 3.6) return { x: 13, y: 16, z: 6, label: 'Suba com a brisa' };
   if (p.y > 10) return null;
-  return { x: 13, y: 2, z: 6, label: 'Ear-lift' };
+  return { x: 13, y: 2, z: 6, label: 'Corrente de ar' };
 }
 
 export const MAZE_ROUTE = [

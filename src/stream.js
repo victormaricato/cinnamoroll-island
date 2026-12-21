@@ -127,7 +127,7 @@ export function createStream(scene) {
 export function createWaterfall(scene) {
   const time = { value: 0 };
   const material = new THREE.ShaderMaterial({
-    name: 'Broken flowing waterfall',
+    name: 'Cachoeira Sussurro',
     transparent: true,
     side: THREE.DoubleSide,
     forceSinglePass: true,
@@ -160,8 +160,10 @@ export function createWaterfall(scene) {
         float foam = pow(.5 + .5 * sin(down * 3.1 + vFlow.x * 51.), 13.);
         float edge = smoothstep(0., .08, vFlow.x) * smoothstep(0., .08, 1. - vFlow.x);
         float foot = pow(1. - vFlow.y, 4.);
+        float spray = smoothstep(.72, .99, sin(vFlow.x * 178. + bend * .7)) * broken;
+        wisps = clamp(wisps + spray * .43, 0., 1.);
         vec3 color = mix(vec3(.12, .55, .57), vec3(.63, .9, .84), wisps * .7 + foam * .3 + foot * .2);
-        gl_FragColor = vec4(color, (.22 + wisps * .43 + foam * .1 + foot * .14) * edge);
+        gl_FragColor = vec4(color, (.28 + wisps * .45 + foam * .1 + foot * .21) * edge);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
         #include <fog_fragment>
@@ -173,44 +175,61 @@ export function createWaterfall(scene) {
   mesh.renderOrder = 3;
   scene.add(mesh);
   const foamMaterial = new THREE.ShaderMaterial({
-    uniforms: { time },
+    uniforms: { time, rainbowStrength: { value: 0.12 } },
     transparent: true,
     depthWrite: false,
     vertexShader: `
       uniform float time;
       varying vec2 vUv;
       varying float phase;
+      varying float mistLayer;
       void main() {
         vUv = uv;
+        mistLayer = step(1.8, instanceMatrix[3].y);
         phase = instanceMatrix[3].x * 2.1;
         vec3 p = position;
         p.xy *= 1. + sin(time * 1.8 + phase) * .14;
         vec4 center = modelViewMatrix * instanceMatrix * vec4(0., 0., 0., 1.);
         center.xy += p.xy * vec2(length(instanceMatrix[0].xyz), length(instanceMatrix[1].xyz));
+        center.x += sin(time * .23 + phase) * .35 * mistLayer;
+        center.y += sin(time * .34 + phase * .7) * .2 * mistLayer;
         gl_Position = projectionMatrix * center;
       }`,
     fragmentShader: `
       uniform float time;
+      uniform float rainbowStrength;
       varying vec2 vUv;
       varying float phase;
+      varying float mistLayer;
       void main() {
         float d = length((vUv - .5) * 2.);
-        float opacity = pow(max(0., 1. - d * d), 2.) * (.18 + .07 * sin(time + phase));
-        gl_FragColor = vec4(.61, .88, .82, opacity);
+        float opacity = pow(max(0., 1. - d * d), 2.) * (.37 + .09 * sin(time + phase));
+        vec3 mistColor = vec3(.73, .91, .88);
+        float arc = length(vec2((vUv.x-.5)*1.45, vUv.y+.22));
+        float band = (arc - .95) * 17.;
+        float ribbon = exp(-band * band);
+        vec3 rainbow = .5 + .5*cos(vec3(0.,2.1,4.2)+(arc-.86)*42.);
+        mistColor = mix(mistColor, rainbow, ribbon*rainbowStrength*mistLayer);
+        gl_FragColor = vec4(mistColor, opacity*mix(1.,.44,mistLayer));
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }`,
   });
-  const foam = new THREE.InstancedMesh(new THREE.PlaneGeometry(2, 2), foamMaterial, 15);
+  const foam = new THREE.InstancedMesh(new THREE.PlaneGeometry(2, 2), foamMaterial, 36);
   foam.name = 'waterfall-foam-bank';
   const transform = new THREE.Object3D();
   for (let i = 0; i < foam.count; i++) {
+    const mist = i >= 15;
     transform.position.set(
       41.8 + (i % 8) * 1.05,
-      1.2 + Math.floor(i / 8) * 0.55,
-      -33.1 + Math.sin(i * 2.1) * 0.45,
+      mist ? 2.1 + (i % 4) * 0.55 : 1.2 + Math.floor(i / 8) * 0.45,
+      mist ? -34.2 + (i % 3) * 1.25 : -33.1 + Math.sin(i * 2.1) * 0.45,
     );
-    transform.scale.set(0.55 + (i % 3) * 0.16, 0.3 + (i % 4) * 0.12, 1);
+    transform.scale.set(
+      mist ? 1.3 + (i % 3) * 0.35 : 0.55 + (i % 3) * 0.16,
+      mist ? 0.8 + (i % 4) * 0.2 : 0.3 + (i % 4) * 0.12,
+      1,
+    );
     transform.updateMatrix();
     foam.setMatrixAt(i, transform.matrix);
   }
@@ -220,6 +239,9 @@ export function createWaterfall(scene) {
   return {
     mesh,
     foam,
+    setQuality(quality) {
+      foam.count = quality === 'low' ? 15 : 36;
+    },
     update(value) {
       time.value = value;
     },

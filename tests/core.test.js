@@ -109,8 +109,8 @@ test('platform support catches descents but never snaps an ascending player upwa
 
 test('pond guidance leads to lift until high enough to glide to the star', async () => {
   const { pondWaypoint } = await import('../src/quests.js');
-  assert.equal(pondWaypoint({ x: 12, y: 2, z: 12 }).label, 'Ear-lift');
-  assert.equal(pondWaypoint({ x: 13, y: 10, z: 6 }).label, 'Ride the breeze');
+  assert.equal(pondWaypoint({ x: 12, y: 2, z: 12 }).label, 'Corrente de ar');
+  assert.equal(pondWaypoint({ x: 13, y: 10, z: 6 }).label, 'Suba com a brisa');
   assert.equal(pondWaypoint({ x: 13, y: 17, z: 6 }), null);
   assert.equal(pondWaypoint({ x: 29, y: 10, z: 0 }), null);
   const p = { x: 13, y: 17, z: 6, vy: 0, grounded: false };

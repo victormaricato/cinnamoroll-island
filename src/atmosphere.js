@@ -51,3 +51,82 @@ export function createAtmosphere(scene) {
     },
   };
 }
+
+export function createLightShafts(scene) {
+  const group = new THREE.Group();
+  group.name = 'grotto-light-shafts';
+  const time = { value: 0 };
+  const geometry = new THREE.ConeGeometry(1.4, 8, 12, 1, true);
+  for (let i = 0; i < 3; i++) {
+    const shaft = new THREE.Mesh(
+      geometry,
+      new THREE.ShaderMaterial({
+        uniforms: { time, tint: { value: new THREE.Color(i ? '#a3eee5' : '#cee7ff') } },
+        transparent: true,
+        depthWrite: false,
+        depthTest: true,
+        side: THREE.DoubleSide,
+        forceSinglePass: true,
+        blending: THREE.AdditiveBlending,
+        vertexShader: `varying vec2 vUv;varying vec3 local;void main(){vUv=uv;local=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+        fragmentShader: `
+          uniform float time;uniform vec3 tint;varying vec2 vUv;varying vec3 local;
+          void main(){
+            float feather=pow(max(0.,sin(vUv.x*3.141593)),2.);
+            float endFade=smoothstep(0.,.24,vUv.y)*(1.-smoothstep(.68,1.,vUv.y));
+            float drift=sin(local.x*3.1+local.y*1.7-time*.24)*sin(local.z*4.3-local.y*.8+time*.19);
+            float dust=.65+.35*drift;
+            gl_FragColor=vec4(tint,feather*endFade*dust*.055);
+            #include <tonemapping_fragment>
+            #include <colorspace_fragment>
+          }`,
+      }),
+    );
+    shaft.position.set(24 + i * 3, 5, -56 - i);
+    shaft.rotation.z = -0.24;
+    group.add(shaft);
+  }
+  scene.add(group);
+  return {
+    group,
+    update(value) {
+      time.value = value;
+    },
+    setQuality(quality) {
+      group.visible = quality !== 'low';
+    },
+  };
+}
+
+export function createPetals(scene) {
+  const positions = new Float32Array(42 * 3);
+  for (let i = 0; i < 42; i++) {
+    positions.set([12 + ((i * 7.3) % 22), 1.8 + ((i * 0.83) % 5), -8 + ((i * 5.1) % 27)], i * 3);
+  }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  const time = { value: 0 };
+  const points = new THREE.Points(
+    geometry,
+    new THREE.ShaderMaterial({
+      uniforms: { time },
+      transparent: true,
+      depthWrite: false,
+      vertexShader: `uniform float time;varying float phase;void main(){phase=position.x+position.z;vec3 p=position;p.x+=sin(time*.24+phase)*2.;p.z+=cos(time*.19+phase)*1.4;p.y=1.5+mod(position.y-time*.18+100.,5.);vec4 v=modelViewMatrix*vec4(p,1.);gl_PointSize=clamp(90./-v.z,1.,9.);gl_Position=projectionMatrix*v;}`,
+      fragmentShader: `uniform float time;varying float phase;void main(){vec2 p=gl_PointCoord-.5;float a=time*.4+phase;vec2 q=mat2(cos(a),-sin(a),sin(a),cos(a))*p;float d=length(q*vec2(2.1,3.4));float alpha=(1.-smoothstep(.65,1.,d))*.7;gl_FragColor=vec4(1.,.79,.83,alpha);}`,
+    }),
+  );
+  points.name = 'drifting-pond-petals';
+  geometry.computeBoundingSphere();
+  geometry.boundingSphere.radius += 4;
+  scene.add(points);
+  return {
+    points,
+    update(value) {
+      time.value = value;
+    },
+    setQuality(quality) {
+      points.visible = quality !== 'low';
+    },
+  };
+}

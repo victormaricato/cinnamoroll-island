@@ -106,7 +106,7 @@ let cloudGeometry;
 export function cloud(parent, x, y, z, s = 1) {
   if (!cloudGeometry) {
     const pieces = [];
-    const puff = new THREE.SphereGeometry(1, 8, 5);
+    const puff = new THREE.SphereGeometry(1, 10, 5);
     for (let i = 0; i < 7; i++) {
       const transform = new THREE.Matrix4().compose(
         new THREE.Vector3(
@@ -137,4 +137,85 @@ export function random(seed = 493) {
     seed = (seed * 1664525 + 1013904223) >>> 0;
     return seed / 4294967296;
   };
+}
+
+export function createStorybookGroves(scene, groundHeight = () => 1.7) {
+  const willows = new THREE.Group();
+  willows.name = 'pond-willows';
+  const blossoms = new THREE.Group();
+  blossoms.name = 'pond-blossoms';
+  const pines = new THREE.Group();
+  pines.name = 'ridge-pines';
+  scene.add(willows, blossoms, pines);
+  for (const [x, z] of [
+    [9, 4],
+    [33.5, -7],
+  ]) {
+    const y = groundHeight(x, z);
+    cylinder(willows, '#9a8361', x, y + 2, z, 0.18, 0.38, 4);
+    for (let j = 0; j < 7; j++) {
+      const angle = j * 2.39996;
+      const dx = Math.cos(angle),
+        dz = Math.sin(angle);
+      tube(
+        willows,
+        '#a48b67',
+        [
+          [x, y + 2.6, z],
+          [x + dx, y + 4.3, z + dz],
+          [x + dx * 2, y + 3.4, z + dz * 2],
+        ],
+        0.085,
+      );
+      ellipsoid(
+        willows,
+        j % 2 ? '#a1c5a1' : '#85b79a',
+        x + dx * 1.8,
+        y + 2.7,
+        z + dz * 1.8,
+        0.6,
+        1.8,
+        0.65,
+      );
+    }
+    ellipsoid(willows, '#b0cfa5', x, y + 3.9, z, 1.7, 0.85, 1.7);
+  }
+  for (const [x, z] of [
+    [12, 16],
+    [31, 17],
+  ]) {
+    const y = groundHeight(x, z);
+    cylinder(blossoms, '#ab8871', x, y + 1.7, z, 0.16, 0.32, 3.4);
+    for (let j = 0; j < 8; j++) {
+      const angle = j * 2.39996;
+      const radius = j ? 1.15 : 0;
+      ellipsoid(
+        blossoms,
+        ['#f1c5cd', '#f6d7d2', '#f2dce0'][j % 3],
+        x + Math.cos(angle) * radius,
+        y + 3.7 + Math.sin(j * 1.4) * 0.6,
+        z + Math.sin(angle) * radius,
+        1.1,
+        0.8,
+        1.05,
+      );
+    }
+  }
+  for (let i = 0; i < 7; i++) {
+    const x = -48 + (i % 3) * 4.5,
+      z = -38 - Math.floor(i / 3) * 7;
+    const y = groundHeight(x, z);
+    cylinder(pines, '#8c8066', x, y + 1.75, z, 0.14, 0.28, 3.5);
+    for (let layer = 0; layer < 3; layer++) {
+      const crown = new THREE.Mesh(
+        new THREE.ConeGeometry(1.9 - layer * 0.42, 3.1 - layer * 0.35, 12),
+        material(['#77a999', '#87b7a5', '#a0c4b1'][layer]),
+      );
+      crown.position.set(x, y + 2.7 + layer * 1.2 + (i % 2) * 0.4, z);
+      crown.castShadow = true;
+      crown.receiveShadow = true;
+      pines.add(crown);
+    }
+  }
+  return { willows, blossoms, pines };
 }

@@ -1,7 +1,7 @@
 import { chromium } from 'playwright';
 import { writeJsonOutput } from './output.mjs';
 const base = process.env.GAME_URL || 'http://127.0.0.1:4176/?debug=1';
-const output = process.env.BENCHMARK_OUTPUT || 'tmp-llm/cinn10/benchmark.json';
+const output = process.env.BENCHMARK_OUTPUT || 'tmp-llm/cinn11/benchmark.json';
 const browser = await chromium.launch({ channel: 'chrome', headless: true });
 const results = [];
 try {
@@ -16,8 +16,10 @@ try {
     await page.goto(base);
     await page.waitForFunction(() => window.__game);
     await page.locator('#start').click();
+    if (await page.locator('#intro').isVisible()) await page.locator('#intro-skip').click();
     for (const requested of process.env.QUICK ? ['auto'] : ['auto', 'high', 'low']) {
       await page.keyboard.press('Escape');
+      await page.locator('[data-tab="settings"]').click();
       await page.locator('#quality').selectOption(requested);
       await page.locator('#resume').click();
       for (const zone of ['start', 'pond']) {
@@ -69,7 +71,9 @@ try {
           ...measured,
         };
         results.push(row);
-        console.log(JSON.stringify(row));
+        console.log(
+          `${row.device} ${requested} ${zone}: ${row.fps.toFixed(1)} FPS, p95 ${row.p95Ms.toFixed(1)} ms`,
+        );
         writeJsonOutput(output, results);
       }
     }

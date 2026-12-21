@@ -8,6 +8,9 @@ const files = [
   'icons/icon-180.png',
   'icons/icon-512.png',
   'icons/icon-1024.png',
+  'THREE-LICENSE.txt',
+  'THIRD_PARTY_NOTICES.txt',
+  ...fs.readdirSync('dist/licenses').map((x) => 'licenses/' + x),
   ...assets,
 ];
 const hash = crypto.createHash('sha256');

@@ -221,54 +221,67 @@ export function createGraphics(renderer, scene, camera, world, touch) {
     };
   }
   function installTuner() {
-    const panel = document.createElement('aside');
-    panel.id = 'graphics-tuner';
-    panel.hidden = true;
-    panel.setAttribute('aria-label', 'Graphics tuner');
-    const heading = document.createElement('strong');
-    heading.textContent = 'Light & atmosphere';
-    panel.append(heading);
-    const specs = {
-      sun: [0, 5, 0.05],
-      exposure: [0.4, 1.8, 0.01],
-      bloom: [0, 0.6, 0.01],
-      fog: [0, 0.02, 0.001],
-      waves: [0, 2, 0.05],
-      grass: [0, 1, 0.05],
-      dof: [0, 0.5, 0.01],
-    };
-    for (const [key, [min, max, step]] of Object.entries(specs)) {
-      const label = document.createElement('label');
-      label.textContent =
-        key === 'dof' ? 'Depth of field (ultra)' : key[0].toUpperCase() + key.slice(1);
-      const input = document.createElement('input');
-      Object.assign(input, {
-        id: `tune-${key}`,
-        type: 'range',
-        min,
-        max,
-        step,
-        value: controls[key],
-      });
-      input.oninput = () => {
-        controls[key] = Number(input.value);
-        tune();
-      };
-      label.append(input);
-      panel.append(label);
-    }
-    document.body.append(panel);
-    addEventListener('keydown', (e) => {
-      if (
-        e.code === 'KeyG' &&
-        !e.repeat &&
-        (e.target.type === 'range' || !['INPUT', 'SELECT', 'TEXTAREA'].includes(e.target.tagName))
-      ) {
-        panel.hidden = !panel.hidden;
-        if (panel.hidden) document.activeElement?.blur();
-      }
-    });
+    return createGraphicsTuner(controls, tune);
   }
   setQuality('auto');
   return { setQuality, resize, render, getState, installTuner, getTier: () => profile.tier };
+}
+
+export function createGraphicsTuner(controls, tune) {
+  const panel = document.createElement('aside');
+  panel.id = 'graphics-tuner';
+  panel.hidden = true;
+  panel.setAttribute('aria-label', 'Ajustes de luz e atmosfera');
+  const heading = document.createElement('strong');
+  heading.textContent = 'Luz e atmosfera';
+  panel.append(heading);
+  const specs = {
+    sun: [0, 5, 0.05],
+    exposure: [0.4, 1.8, 0.01],
+    bloom: [0, 0.6, 0.01],
+    fog: [0, 0.02, 0.001],
+    waves: [0, 2, 0.05],
+    grass: [0, 1, 0.05],
+    dof: [0, 0.5, 0.01],
+  };
+  const labels = {
+    sun: 'Luz do sol',
+    exposure: 'Exposição',
+    bloom: 'Brilho suave',
+    fog: 'Névoa',
+    waves: 'Ondas',
+    grass: 'Vegetação',
+    dof: 'Profundidade de campo (Ultra)',
+  };
+  for (const [key, [min, max, step]] of Object.entries(specs)) {
+    const label = document.createElement('label');
+    label.textContent = labels[key];
+    const input = document.createElement('input');
+    Object.assign(input, {
+      id: `tune-${key}`,
+      type: 'range',
+      min,
+      max,
+      step,
+      value: controls[key],
+    });
+    input.oninput = () => {
+      controls[key] = Number(input.value);
+      tune();
+    };
+    label.append(input);
+    panel.append(label);
+  }
+  document.body.append(panel);
+  addEventListener('keydown', (e) => {
+    if (
+      e.code === 'KeyG' &&
+      !e.repeat &&
+      (e.target.type === 'range' || !['INPUT', 'SELECT', 'TEXTAREA'].includes(e.target.tagName))
+    ) {
+      panel.hidden = !panel.hidden;
+      if (panel.hidden) document.activeElement?.blur();
+    }
+  });
+  return panel;
 }

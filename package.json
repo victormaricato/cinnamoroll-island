@@ -1,6 +1,6 @@
 {
   "name": "cinnamoroll-cloudberry-island",
-  "version": "1.2.0",
+  "version": "2.0.0",
   "type": "module",
   "private": true,
   "scripts": {
@@ -8,14 +8,18 @@
     "build": "node scripts/icons.mjs && vite build && node scripts/cache.mjs",
     "preview": "vite preview",
     "test": "node --test tests/*.test.js",
-    "test:e2e": "node tests/e2e.mjs",
+    "test:e2e": "node tests/e2e.mjs && node scripts/run-preview.mjs tests/v2-experience.mjs",
     "format": "prettier --write src tests scripts index.html vite.config.js",
     "format:check": "prettier --check src tests scripts index.html vite.config.js",
-    "test:cinematic": "node tests/cinematic.mjs",
-    "capture:cinematic": "node scripts/cinematic.mjs",
-    "benchmark": "node scripts/benchmark.mjs"
+    "test:cinematic": "node scripts/run-preview.mjs tests/cinematic.mjs",
+    "capture:cinematic": "node scripts/run-preview.mjs scripts/cinematic.mjs",
+    "benchmark": "node scripts/run-preview.mjs scripts/benchmark.mjs",
+    "standalone": "node scripts/standalone.mjs",
+    "test:standalone": "node tests/standalone.mjs"
   },
   "dependencies": {
+    "@fontsource/fredoka": "^5.3.1",
+    "@fontsource/nunito": "^5.3.1",
     "three": "^0.188.0"
   },
   "devDependencies": {

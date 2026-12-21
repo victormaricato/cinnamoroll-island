@@ -11,11 +11,12 @@ import {
   random,
   material,
   sphereGeo,
+  createStorybookGroves,
 } from './art.js';
 import { createTerrain, terrainHeight } from './terrain.js';
 import { createWater } from './water.js';
 import { createGrass, isMeadowPlantingSpot, meadowPathDistance, MEADOW_ROUTES } from './grass.js';
-import { festivalDusk } from './atmosphere.js';
+import { festivalDusk, createLightShafts, createPetals } from './atmosphere.js';
 import { createWaterfall } from './stream.js';
 export function createWorld(scene) {
   const rand = random(99),
@@ -105,7 +106,8 @@ export function createWorld(scene) {
     const displacement = 1 + 0.12 * Math.sin(x * 11 + z * 7) * Math.cos(y * 9);
     rockPosition.setXYZ(i, x * displacement, y * displacement, z * displacement);
   }
-  rockGeometry.computeVertexNormals();
+  // Keep the original radial normals: a non-indexed polyhedron would otherwise
+  // recompute a separate flat normal on every face of the same boulder.
   function rock(parent, color, x, y, z, sx, sy, sz) {
     const m = new THREE.Mesh(rockGeometry, material(color, { roughness: 0.96 }));
     m.position.set(x, y, z);
@@ -117,7 +119,7 @@ export function createWorld(scene) {
     return m;
   }
   const hills = new THREE.InstancedMesh(
-    new THREE.SphereGeometry(1, 12, 8),
+    new THREE.SphereGeometry(1, 24, 16),
     new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 1 }),
     48,
   );
@@ -134,7 +136,7 @@ export function createWorld(scene) {
     hills.setColorAt(i, new THREE.Color(far ? '#8dbbc7' : i % 2 ? '#75baa9' : '#82b6b6'));
   }
   const hillHigh = hills.geometry;
-  const hillLow = new THREE.SphereGeometry(1, 8, 5);
+  const hillLow = new THREE.SphereGeometry(1, 12, 8);
   hills.name = 'layered-horizon';
   scene.add(hills);
   // A little bakery with a scalloped roof and striped canvas awning.
@@ -172,8 +174,8 @@ export function createWorld(scene) {
   }
   box(cafe, '#8b624d', 0, 1.4, 3.04, 1.5, 2.8, 0.15);
   ellipsoid(cafe, '#ffd879', 0.45, 1.4, 3.16, 0.08, 0.08, 0.07);
-  textSign(cafe, 'MOCHA’S', 0, 4.7, 4.58, 4.6, 1);
-  textSign(cafe, 'BAKERY & BUNS', 0, 3.95, 3.18, 3.5, 0.55);
+  textSign(cafe, 'CAFÉ DO MOCHA', 0, 4.7, 4.58, 4.6, 1);
+
   cylinder(cafe, '#fff0d1', 2.5, 6.8, -1, 0.45, 0.55, 2);
   ellipsoid(cafe, '#f9e6b2', 0, 6.7, 0, 1.3, 0.65, 0.65);
   tube(
@@ -208,7 +210,7 @@ export function createWorld(scene) {
       );
     }
   }
-  textSign(cafe, 'FRESH FROM THE CLOUDS', 0, 0.85, 4.75, 3.5, 0.48);
+  textSign(cafe, 'QUENTINHOS COMO UM ABRAÇO', 0, 0.85, 4.75, 3.5, 0.48);
   for (const side of [-1, 1]) {
     const lamp = ellipsoid(cafe, '#ffdda1', side * 3.5, 2.9, 4.15, 0.19, 0.32, 0.19, {
       emissive: '#ffd187',
@@ -517,7 +519,7 @@ export function createWorld(scene) {
     wind.add(ring);
   }
   animated.push({ type: 'wind', obj: wind });
-  textSign(scene, 'EAR-LIFT ↑', 13, 3.2, 9, 3.3, 0.85);
+  textSign(scene, 'CORRENTE DE AR ↑', 13, 3.2, 9, 3.3, 0.85);
   path(
     [
       [12, 12],
@@ -554,6 +556,31 @@ export function createWorld(scene) {
       3,
     );
   for (let j = 0; j < 6; j++) ellipsoid(scene, '#91b68c', 40 + j * 2.1, 11.1, -38.7, 1.5, 0.5, 1.2);
+  // Trail leaves along the rock lips, away from the playable stepping stones.
+  // These share the scenery batches and never change the gameplay RNG.
+  for (const x of [40, 51]) {
+    for (let i = -3; i <= 3; i++) {
+      const offset = i * 0.72;
+      const z = -36 + Math.sqrt(11.56 - offset * offset);
+      const drop = 2 + (((i + 3) * 5 + x) % 4);
+      for (let j = 0; j < drop; j++) {
+        const side = j % 2 ? 1 : -1;
+        const leaf = ellipsoid(
+          scene,
+          ['#528e68', '#71ac77', '#98c77e'][(j + i + 3) % 3],
+          x + offset + side * 0.12,
+          10.52 - j * 0.37,
+          z - j * 0.045,
+          0.32,
+          0.51,
+          0.21,
+        );
+        leaf.rotation.z = side * 0.64;
+      }
+      if (i % 2 === 0)
+        ellipsoid(scene, i ? '#ffd4aa' : '#f3a6b6', x + offset, 10.24, z + 0.22, 0.19, 0.22, 0.16);
+    }
+  }
   const waterfall = createWaterfall(scene);
   const fall = waterfall.mesh;
   for (let i = 0; i < 7; i++) {
@@ -898,24 +925,9 @@ export function createWorld(scene) {
     }),
   );
   scene.add(atmosphere);
-  const shafts = [];
-  for (let i = 0; i < 3; i++) {
-    const shaft = new THREE.Mesh(
-      new THREE.ConeGeometry(1.2, 8, 10, 1, true),
-      new THREE.MeshBasicMaterial({
-        color: i ? '#7fece6' : '#b8e4ff',
-        transparent: true,
-        opacity: 0.065,
-        side: THREE.DoubleSide,
-        depthWrite: false,
-        blending: THREE.AdditiveBlending,
-      }),
-    );
-    shaft.position.set(24 + i * 3, 5, -56 - i);
-    shaft.rotation.z = -0.24;
-    scene.add(shaft);
-    shafts.push(shaft);
-  }
+  createStorybookGroves(scene, terrainHeight);
+  const driftingPetals = createPetals(scene);
+  const shafts = createLightShafts(scene);
   const dynamicRoots = new Set([
     terrain,
     water.mesh,
@@ -1103,6 +1115,8 @@ export function createWorld(scene) {
       atmosphereGeo.attributes.position.needsUpdate = true;
       grass.update(t, p);
       waterfall.update(t);
+      shafts.update(t);
+      driftingPetals.update(t);
       animated.forEach((a) => {
         if (a.type === 'cloud') a.obj.position.y = a.base + Math.sin(t * 0.2 + a.phase) * 0.4;
         else {
@@ -1150,9 +1164,9 @@ export function createWorld(scene) {
       petals.count = stems.count * 5;
       ferns.count = Math.floor(fernCount * (quality === 'low' ? 0.55 : 1));
       atmosphereGeo.setDrawRange(0, quality === 'low' ? 100 : 240);
-      shafts.forEach((m) => {
-        m.visible = quality !== 'low' || m === shafts[1];
-      });
+      shafts.setQuality(quality);
+      driftingPetals.setQuality(quality);
+      waterfall.setQuality(quality);
       terrain.userData.setQuality(quality);
       water.setQuality?.(quality);
       const size = quality === 'low' ? 1024 : 2048;

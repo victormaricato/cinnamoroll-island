@@ -201,7 +201,7 @@ export function createWater(scene) {
     },
     setQuality(value) {
       const next = typeof value === 'boolean' ? (value ? 'low' : 'high') : value;
-      if (!WATER_QUALITY[next]) throw new Error(`Unsupported water quality: ${value}`);
+      if (!WATER_QUALITY[next]) throw new Error(`Qualidade da água não suportada: ${value}`);
       if (next === quality) return;
       quality = next;
       mesh.geometry.dispose();

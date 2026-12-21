@@ -3,17 +3,17 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { PNG } from 'pngjs';
 import { QUESTS } from '../src/quests.js';
-test('introduction names the Star Festival lantern and its five lost Sugar Stars', () => {
+test('introduction names the Festival das Estrelas and its five lost Estrelas de Açúcar', () => {
   const title = fs.readFileSync('index.html', 'utf8').match(/class="tagline">([\s\S]*?)<\/p>/)[1];
   assert.match(
     title.replace(/<br\s*\/>/g, ''),
-    /Sugar Stars\.\s+Help Cinnamoroll/,
+    /Estrelas de Açúcar se perderam\.\s+Ajude Cinnamoroll/,
     'mobile keeps sentence spacing',
   );
-  for (const text of [title, QUESTS[0].lines[0]]) {
-    assert.match(text, /Star Festival lantern/);
-    assert.match(text, /lost its five Sugar Stars/);
-  }
+  assert.match(title, /lanterna do Festival das Estrelas/);
+  assert.match(title, /cinco Estrelas de Açúcar/);
+  assert.match(QUESTS[0].lines[0], /Lanterna do Festival/);
+  assert.match(QUESTS[0].lines[0], /perdeu suas cinco Estrelas de Açúcar/);
 });
 test('all original illustrated icons have the required dimensions and opaque artwork', () => {
   for (const size of [180, 512, 1024]) {

@@ -64,13 +64,16 @@ function clearCharacter(bounds, width, height) {
 async function titlePose(page, mobile = false) {
   await page.waitForFunction(() => window.__game.getPresentation().bodyPitch < -0.1);
   const view = await presentation(page);
-  assert.equal(await page.title(), 'Cinnamoroll: Cloudberry Island');
+  assert.equal(await page.title(), 'Cinnamoroll e a Ilha Cloudberry');
   assert.ok(await page.locator('.title-note').isVisible(), 'fan disclaimer is visible');
-  assert.match(await page.locator('.title-note').innerText(), /not affiliated with Sanrio/i);
+  assert.match(await page.locator('.title-note').innerText(), /sem vínculo com a Sanrio/i);
   assert.ok(view.bodyPitch < -0.1, 'title uses the airborne pose');
   assert.equal(view.glider, false, 'title leaves the original gameplay glider folded');
-  assert.match(await page.locator('.tagline').textContent(), /lost its five Sugar Stars/);
-  assert.match(await page.locator('.tagline').innerText(), /Sugar Stars\.\s+Help Cinnamoroll/);
+  assert.match(
+    await page.locator('.tagline').textContent(),
+    /cinco Estrelas de Açúcar se perderam/,
+  );
+  assert.match(await page.locator('.tagline').innerText(), /se perderam\.\s+Ajude Cinnamoroll/);
   if (mobile) {
     const copy = await page.locator('.tagline').boundingBox();
     const start = await page.locator('#start').boundingBox();
@@ -146,6 +149,7 @@ try {
   await capture(page, '01-title');
   assert.equal(await page.locator('#start').isVisible(), true);
   await page.locator('#start').click();
+  if (await page.locator('#intro').isVisible()) await page.locator('#intro-skip').click();
   assert.equal((await state(page)).playing, true);
   const before = (await state(page)).player;
   await page.keyboard.down('KeyW');
@@ -168,6 +172,7 @@ try {
   await page.keyboard.press('Space');
   assert.equal((await state(page)).player.fluttered, true, 'second jump flutters');
   await page.keyboard.press('Escape');
+  await page.locator('[data-tab="settings"]').click();
   await page.locator('#quality').selectOption('high');
   await page.locator('#resume').click();
   await waypoint(page, 'start');
@@ -285,8 +290,9 @@ try {
   assert.equal(await page.locator('#finale').isVisible(), false);
   await page.reload();
   await page.waitForFunction(() => window.__game);
-  assert.match(await page.locator('#start').textContent(), /Continue/);
+  assert.match(await page.locator('#start').textContent(), /Continuar/);
   await page.locator('#start').click();
+  if (await page.locator('#intro').isVisible()) await page.locator('#intro-skip').click();
   assert.equal((await state(page)).finale, true);
   assert.deepEqual((await state(page)).stars, [true, true, true, true, true]);
   await page.keyboard.press('Escape');
@@ -306,6 +312,7 @@ try {
   await titlePose(phone, true);
   await capture(phone, '09-mobile-title');
   await phone.locator('#start').tap();
+  await phone.locator('#intro-skip').tap();
   assert.equal(await phone.locator('#touch-controls').isVisible(), true);
   const pm = (await state(phone)).player;
   // Chrome's touch protocol produces trusted pointer events and pointer capture.
@@ -357,6 +364,7 @@ try {
   );
   await phone.setViewportSize({ width: 844, height: 390 });
   await phone.waitForTimeout(200);
+  await capture(phone, '14-mobile-landscape');
   assert.equal(await phone.locator('#touch-jump').isVisible(), true);
   assert.equal(
     await phone.evaluate(() => document.documentElement.scrollWidth > innerWidth),
@@ -380,12 +388,13 @@ try {
   await offPage.reload();
   await offPage.locator('#loading').waitFor({ state: 'hidden', timeout: 12000 });
   await offPage.locator('#start').click();
+  await offPage.locator('#intro-skip').click();
   await offPage.locator('#title').waitFor({ state: 'hidden' });
   await offline.close();
   assert.deepEqual(errors, [], 'no console or page errors');
   assert.deepEqual(requests, [], 'no remote runtime requests');
   console.log(
-    'PASS: desktop journey, five real quest triggers, actual glide, finale, save/continue, mobile controls, offline shell, airborne title, front three-quarter close-up, animated pond-exit shake with droplets, clear café friends, and 13 nonblank screenshots.',
+    'PASS: desktop journey, five real quest triggers, actual glide, finale, save/continue, mobile controls, offline shell, airborne title, front three-quarter close-up, animated pond-exit shake with droplets, clear café friends, and 14 nonblank screenshots.',
   );
 } catch (error) {
   console.error(error);
