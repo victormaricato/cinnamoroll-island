@@ -7,7 +7,7 @@ export function createGrass(scene) {
   geo.setAttribute(
     'position',
     new THREE.Float32BufferAttribute(
-      [-0.12, 0, 0, 0.12, 0, 0, -0.065, 0.4, 0.035, 0.065, 0.4, 0.035, 0.09, 0.85, 0.12],
+      [-0.065, 0, 0, 0.065, 0, 0, -0.025, 0.4, 0.07, 0.055, 0.4, 0.07, 0.12, 0.85, 0.24],
       3,
     ),
   );
@@ -18,6 +18,8 @@ export function createGrass(scene) {
     color: '#ffffff',
     side: THREE.DoubleSide,
     roughness: 1,
+    emissive: '#72925a',
+    emissiveIntensity: 0.12,
   });
   mat.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, uniforms);
@@ -28,7 +30,12 @@ export function createGrass(scene) {
 vec4 wp=instanceMatrix*vec4(position,1.);float tip=position.y/.85;float nearP=1.-smoothstep(0.,2.7,distance(wp.xz,uPlayer.xz));transformed.x+=sin(uTime*1.7+wp.x*.5+wp.z*.3)*.18*tip*tip+nearP*(wp.x-uPlayer.x)*tip*.4; transformed.z+=cos(uTime+wp.z)*.09*tip+nearP*(wp.z-uPlayer.z)*tip*.4;`,
     );
   };
-  const mesh = new THREE.InstancedMesh(geo, mat, 12000);
+  const tiles = new Map();
+  const makeTile = (x, z) => {
+    const key = `${Math.floor(x / 24)},${Math.floor(z / 24)}`;
+    if (!tiles.has(key)) tiles.set(key, []);
+    return tiles.get(key);
+  };
   const d = new THREE.Object3D();
   let n = 0;
   for (let i = 0; i < 22000 && n < 12000; i++) {
@@ -48,26 +55,54 @@ vec4 wp=instanceMatrix*vec4(position,1.);float tip=position.y/.85;float nearP=1.
     d.rotation.y = rand() * Math.PI;
     d.scale.set(0.65 + rand() * 0.8, 0.35 + rand() * 0.65, 1);
     d.updateMatrix();
-    mesh.setColorAt(
-      n,
-      new THREE.Color().lerpColors(
-        new THREE.Color('#286b51'),
-        new THREE.Color('#8cb75a'),
-        rand() * 0.65 + 0.25 * Math.sin(x * 0.2) ** 2,
-      ),
+    const color = new THREE.Color().lerpColors(
+      new THREE.Color('#598b67'),
+      new THREE.Color('#b7cb7a'),
+      rand() * 0.65 + 0.25 * Math.sin(x * 0.2) ** 2,
     );
-    mesh.setMatrixAt(n++, d.matrix);
+    makeTile(x, z).push({ matrix: d.matrix.clone(), color });
+    n++;
   }
-  mesh.count = n;
-  mesh.frustumCulled = false;
-  scene.add(mesh);
+  const meshes = [];
+  for (const entries of tiles.values()) {
+    const mesh = new THREE.InstancedMesh(geo, mat, entries.length);
+    entries.forEach((entry, i) => {
+      mesh.setMatrixAt(i, entry.matrix);
+      mesh.setColorAt(i, entry.color);
+    });
+    mesh.userData.fullCount = entries.length;
+    mesh.computeBoundingSphere();
+    mesh.boundingSphere.radius += 2;
+    mesh.receiveShadow = true;
+    scene.add(mesh);
+    meshes.push(mesh);
+  }
+  let quality = 'high',
+    density = 1;
+  const applyDensity = () => {
+    const scale = quality === 'low' ? 0.38 : quality === 'ultra' ? 1 : 0.82;
+    for (const mesh of meshes) mesh.count = Math.floor(mesh.userData.fullCount * scale * density);
+  };
   return {
     update(t, p) {
       uniforms.uTime.value = t;
       uniforms.uPlayer.value.copy(p);
     },
-    setQuality(low) {
-      mesh.count = low ? Math.floor(n * 0.5) : n;
+    getState() {
+      return {
+        quality,
+        density,
+        count: meshes.reduce((sum, mesh) => sum + mesh.count, 0),
+        tiles: meshes.length,
+      };
+    },
+    setQuality(value) {
+      quality = value === true ? 'low' : value === false ? 'high' : value;
+      applyDensity();
+    },
+    setDensity(value) {
+      density = THREE.MathUtils.clamp(value, 0, 1);
+      applyDensity();
     },
   };
 }

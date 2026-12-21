@@ -59,3 +59,19 @@ export class FollowCamera {
     this.initial = false;
   }
 }
+
+export function underwaterPosition(player, yaw, aspect, time) {
+  let distance = 6.5 * Math.max(1, 0.8 / aspect);
+  let x, z;
+  do {
+    x = player.x + Math.sin(yaw) * distance;
+    z = player.z + Math.cos(yaw) * distance;
+    if (terrainHeight(x, z) < 0.05) break;
+    distance *= 0.75;
+  } while (distance > 0.05);
+  return new THREE.Vector3(
+    x,
+    Math.min(0.5, Math.max(0.12 + Math.sin(time * 1.6) * 0.045, terrainHeight(x, z) + 0.15)),
+    z,
+  );
+}

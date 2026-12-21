@@ -8,38 +8,67 @@ export function terrainHeight(x, z) {
   return base - pondDip - beach;
 }
 export function createTerrain(scene) {
-  const geo = new THREE.PlaneGeometry(230, 230, 180, 180);
-  geo.rotateX(-Math.PI / 2);
-  const pos = geo.attributes.position,
-    colors = [];
-  const grass = new THREE.Color('#568d4e'),
-    sand = new THREE.Color('#f2db9c'),
-    deep = new THREE.Color('#63b9a4');
-  for (let i = 0; i < pos.count; i++) {
-    const x = pos.getX(i),
-      z = pos.getZ(i),
-      h = terrainHeight(x, z);
-    pos.setY(i, h);
-    const c =
-      h < 0.7
-        ? sand.clone()
-        : grass
-            .clone()
-            .lerp(
-              new THREE.Color('#245f4c'),
-              Math.max(0, Math.sin(x * 0.14) * Math.cos(z * 0.13)) * 0.7,
-            );
-    const grotto = 1 - THREE.MathUtils.smoothstep(Math.hypot(x - 28, z + 56), 4, 11);
-    c.lerp(new THREE.Color('#26344e'), grotto);
-    if (h < -0.8) c.lerp(deep, 0.4);
-    colors.push(c.r, c.g, c.b);
+  function geometry(segments) {
+    const geo = new THREE.PlaneGeometry(230, 230, segments, segments);
+    geo.rotateX(-Math.PI / 2);
+    const pos = geo.attributes.position,
+      colors = [];
+    const grass = new THREE.Color('#74986b'),
+      sand = new THREE.Color('#f0dfb2'),
+      deep = new THREE.Color('#63b9a4');
+    for (let i = 0; i < pos.count; i++) {
+      const x = pos.getX(i),
+        z = pos.getZ(i),
+        h = terrainHeight(x, z);
+      pos.setY(i, h);
+      const c =
+        h < 0.7
+          ? sand.clone()
+          : grass
+              .clone()
+              .lerp(
+                new THREE.Color('#557e65'),
+                Math.max(0, Math.sin(x * 0.14) * Math.cos(z * 0.13)) * 0.7,
+              );
+      const grotto = 1 - THREE.MathUtils.smoothstep(Math.hypot(x - 28, z + 56), 4, 11);
+      c.lerp(new THREE.Color('#26344e'), grotto);
+      if (h < -0.8) c.lerp(deep, 0.4);
+      colors.push(c.r, c.g, c.b);
+    }
+    geo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+    geo.computeVertexNormals();
+    return geo;
   }
-  geo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
-  geo.computeVertexNormals();
+  const high = geometry(112),
+    low = geometry(56);
   const mesh = new THREE.Mesh(
-    geo,
+    high,
     new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 }),
   );
+  const cloudWindTime = { value: 0 };
+  mesh.material.onBeforeCompile = (shader) => {
+    shader.uniforms.cloudWindTime = cloudWindTime;
+    shader.vertexShader = 'varying vec2 cloudPosition;\n' + shader.vertexShader;
+    shader.vertexShader = shader.vertexShader.replace(
+      '#include <begin_vertex>',
+      '#include <begin_vertex>\ncloudPosition = (modelMatrix * vec4(position, 1.)).xz;',
+    );
+    shader.fragmentShader =
+      'uniform float cloudWindTime;varying vec2 cloudPosition;\n' + shader.fragmentShader;
+    shader.fragmentShader = shader.fragmentShader.replace(
+      '#include <color_fragment>',
+      `#include <color_fragment>
+float cloudShape = sin(cloudPosition.x * .045 + cloudWindTime * .08) * sin(cloudPosition.y * .035 + cloudWindTime * .04);
+float cloudShade = smoothstep(.1, .75, cloudShape);
+diffuseColor.rgb *= 1. - 0.08 * cloudShade;`,
+    );
+  };
+  mesh.userData.updateWind = (time) => {
+    cloudWindTime.value = time;
+  };
+  mesh.userData.setQuality = (quality) => {
+    mesh.geometry = quality === 'low' ? low : high;
+  };
   mesh.receiveShadow = true;
   scene.add(mesh);
   return mesh;

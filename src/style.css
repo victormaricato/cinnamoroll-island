@@ -996,3 +996,30 @@ h1 span {
     overflow: auto;
   }
 }
+
+#graphics-tuner {
+  position: fixed;
+  z-index: 100;
+  top: 70px;
+  right: 18px;
+  width: min(280px, 80vw);
+  padding: 20px;
+  border-radius: 18px;
+  background: #fff8edf2;
+  color: #58483e;
+  box-shadow: 0 8px 30px #3b4c5930;
+  font: 13px system-ui;
+  max-height: 70vh;
+  overflow: auto;
+}
+#graphics-tuner label {
+  display: grid;
+  grid-template-columns: 1fr 110px;
+  align-items: center;
+  gap: 10px;
+  margin-top: 12px;
+}
+#graphics-tuner input {
+  width: 110px;
+  accent-color: #b5828b;
+}

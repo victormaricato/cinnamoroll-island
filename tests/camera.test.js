@@ -48,3 +48,25 @@ test('close framing supports a group midpoint and retains terrain and obstacle c
   follow.update(1 / 60, p, null, [{ ...obstacle, r: 1 }]);
   assert.ok(camera.position.distanceTo(follow.target) < 5, 'camera stops before obstacle');
 });
+
+test('underwater view stays above the pond bed near banks and fits portrait viewing', async () => {
+  const { underwaterPosition } = await import('../src/camera.js');
+  assert.equal(typeof underwaterPosition, 'function');
+  for (const p of [
+    { x: 22, z: 3 },
+    { x: 32, z: 3 },
+    { x: 22, z: 13 },
+  ]) {
+    for (const yaw of [0, Math.PI / 2, Math.PI, Math.PI * 1.5]) {
+      const c = underwaterPosition(p, yaw, 390 / 844, 12);
+      assert.ok(c.y < 0.65, 'camera remains submerged');
+      assert.ok(c.y > terrainHeight(c.x, c.z), 'camera clears the bed');
+    }
+  }
+  const wide = underwaterPosition({ x: 22, z: 3 }, 0, 1.6, 0);
+  const portrait = underwaterPosition({ x: 22, z: 3 }, 0, 390 / 844, 0);
+  assert.ok(
+    portrait.distanceTo(new THREE.Vector3(22, portrait.y, 3)) >
+      wide.distanceTo(new THREE.Vector3(22, wide.y, 3)),
+  );
+});

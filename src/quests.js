@@ -152,7 +152,7 @@ export function loadGame(storage) {
           ? Math.max(0, Math.min(1, s.settings.music))
           : 0.35,
         fx: Number.isFinite(s.settings?.fx) ? Math.max(0, Math.min(1, s.settings.fx)) : 0.65,
-        quality: ['auto', 'high', 'low'].includes(s.settings?.quality)
+        quality: ['auto', 'ultra', 'high', 'low'].includes(s.settings?.quality)
           ? s.settings.quality
           : 'auto',
       },

@@ -21,25 +21,32 @@ import { Input } from './input.js';
 import { AudioGarden } from './audio.js';
 import { Dialogue } from './dialogue.js';
 import { UI } from './ui.js';
-import { FollowCamera } from './camera.js';
+import { FollowCamera, underwaterPosition } from './camera.js';
+import { createGraphics } from './graphics.js';
+import { createAtmosphere } from './atmosphere.js';
+import { createTrails } from './trails.js';
+import { createStream } from './stream.js';
 const $ = (s) => document.querySelector(s),
   canvas = $('#world');
 const renderer = new THREE.WebGLRenderer({
   canvas,
-  antialias: true,
+  antialias: false,
   alpha: false,
-  preserveDrawingBuffer: true,
+  preserveDrawingBuffer: false,
   powerPreference: 'high-performance',
 });
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 0.96;
 renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.type = THREE.PCFShadowMap;
 const scene = new THREE.Scene();
 scene.fog = new THREE.Fog('#91bbb8', 85, 220);
 const camera = new THREE.PerspectiveCamera(48, innerWidth / innerHeight, 0.1, 650);
 const world = createWorld(scene);
+const atmosphere = createAtmosphere(scene);
+const trails = createTrails(scene);
+const stream = createStream(scene);
 const pip = createCinnamoroll();
 scene.add(pip.root);
 const titleCloud = cloud(scene, 8, 6.8, 15, 1.6);
@@ -56,9 +63,7 @@ let saved = loadGame(),
   saveTimer = 0,
   dryTimer = 0,
   previousSwimming = false,
-  qualityTimer = 0,
-  slowFrames = 0,
-  frames = 0;
+  swimCamera = false;
 const player = {
   x: 0,
   y: 2,
@@ -134,11 +139,9 @@ function refresh() {
   starObjects.forEach((g, i) => (g.visible = !state.stars[i]));
 }
 function setQuality() {
-  const low =
-    state.settings.quality === 'low' || (state.settings.quality === 'auto' && input.touch);
-  world.setQuality(low);
-  renderer.setPixelRatio(Math.min(devicePixelRatio, input.touch ? 1.5 : 2));
+  graphics.setQuality(state.settings.quality);
 }
+
 function start() {
   if (playing) return;
   playing = true;
@@ -283,6 +286,10 @@ const input = new Input(canvas, {
     if (playing) follow.zoom(d);
   },
 });
+const graphics = createGraphics(renderer, scene, camera, world, input.touch);
+$('#swim-camera').onchange = (event) => {
+  swimCamera = event.target.value === 'underwater';
+};
 $('#start').textContent = saved ? 'Continue the adventure ↗' : 'Let’s adventure ↗';
 $('#start').onclick = start;
 $('#title-sound').onclick = () => {
@@ -440,8 +447,7 @@ function resize() {
   camera.aspect = innerWidth / innerHeight;
   camera.fov = camera.aspect > 1.9 ? 40 : 48;
   camera.updateProjectionMatrix();
-  renderer.setSize(innerWidth, innerHeight);
-  renderer.setPixelRatio(Math.min(devicePixelRatio, input.touch ? 1.5 : 2));
+  graphics.resize(innerWidth, innerHeight);
 }
 addEventListener('resize', resize);
 resize();
@@ -480,6 +486,8 @@ function frame(now) {
     g.children[0].position.y = Math.sin(elapsed * 2 + i) * 0.15;
   });
   friends.forEach((g, i) => {
+    g.userData.setDetail(camera.position.distanceTo(g.position), graphics.getTier());
+    g.userData.animate?.(elapsed);
     g.scale.y = 1 + Math.sin(elapsed * 2 + i) * 0.025;
     if (
       playing &&
@@ -499,16 +507,15 @@ function frame(now) {
   }
   particleGeo.attributes.position.needsUpdate = true;
   world.update(dt, elapsed, pip.root.position, state.finale);
-  renderer.render(scene, camera);
-  qualityTimer += raw;
-  frames++;
-  if (raw > 0.035) slowFrames++;
-  if (qualityTimer > 6) {
-    if (state.settings.quality === 'auto' && slowFrames / frames > 0.35) world.setQuality(true);
-    qualityTimer = 0;
-    slowFrames = 0;
-    frames = 0;
+  atmosphere.update(elapsed);
+  stream.update(elapsed);
+  if (playing) trails.update(dt, elapsed, player);
+  const underwater = playing && player.swimming && swimCamera;
+  if (underwater) {
+    camera.position.copy(underwaterPosition(player, follow.yaw, camera.aspect, elapsed));
+    camera.lookAt(player.x, 1.55, player.z);
   }
+  graphics.render(dt, elapsed, pip.root.position, raw, underwater);
 }
 requestAnimationFrame(frame);
 $('#loading').hidden = true;
@@ -519,6 +526,7 @@ const debug =
   new URLSearchParams(location.search).get('debug') === '1' &&
   ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
 if (debug) {
+  graphics.installTuner();
   function screenBounds(object) {
     const box = new THREE.Box3(),
       point = new THREE.Vector3();
@@ -539,6 +547,7 @@ if (debug) {
     };
   }
   window.__game = {
+    getGraphics: () => graphics.getState(),
     getPresentation() {
       const frustum = new THREE.Frustum().setFromProjectionMatrix(
         new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse),
@@ -610,6 +619,7 @@ if (debug) {
       follow.snap();
     },
     pixels() {
+      graphics.render(0, elapsed, pip.root.position, 0, playing && player.swimming && swimCamera);
       const w = renderer.domElement.width,
         h = renderer.domElement.height,
         gl = renderer.getContext(),

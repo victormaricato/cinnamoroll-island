@@ -36,7 +36,10 @@ export function cylinder(parent, color, x, y, z, rt, rb, h, segments = 12) {
 }
 export function tube(parent, color, points, radius = 0.15) {
   const path = new THREE.CatmullRomCurve3(points.map((p) => new THREE.Vector3(...p)));
-  const m = new THREE.Mesh(new THREE.TubeGeometry(path, 32, radius, 7, false), material(color));
+  const m = new THREE.Mesh(
+    new THREE.TubeGeometry(path, Math.max(12, Math.min(64, points.length * 3)), radius, 6, false),
+    material(color),
+  );
   m.castShadow = true;
   parent.add(m);
   return m;
@@ -53,19 +56,19 @@ export function textSign(
   fg = '#754d3c',
 ) {
   const c = document.createElement('canvas');
-  c.width = 768;
-  c.height = 192;
+  c.width = 512;
+  c.height = 128;
   const ctx = c.getContext('2d');
   ctx.fillStyle = bg;
-  ctx.fillRect(0, 0, 768, 192);
+  ctx.fillRect(0, 0, 512, 128);
   ctx.strokeStyle = fg;
-  ctx.lineWidth = 10;
-  ctx.strokeRect(12, 12, 744, 168);
-  ctx.font = '900 70px ui-rounded, system-ui, sans-serif';
+  ctx.lineWidth = 6;
+  ctx.strokeRect(8, 8, 496, 112);
+  ctx.font = '900 46px ui-rounded, system-ui, sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillStyle = fg;
-  ctx.fillText(text, 384, 100, 710);
+  ctx.fillText(text, 256, 66, 474);
   const map = new THREE.CanvasTexture(c);
   map.colorSpace = THREE.SRGBColorSpace;
   const m = new THREE.Mesh(
@@ -103,15 +106,17 @@ let cloudGeometry;
 export function cloud(parent, x, y, z, s = 1) {
   if (!cloudGeometry) {
     const pieces = [];
+    const puff = new THREE.SphereGeometry(1, 8, 5);
     for (let i = 0; i < 7; i++) {
       const transform = new THREE.Matrix4().compose(
         new THREE.Vector3((i - 3) * 0.8, Math.sin(i * 2) * 0.2, Math.cos(i * 3) * 0.35),
         new THREE.Quaternion(),
         new THREE.Vector3(1, 0.6 + (i % 3) * 0.18, 0.9),
       );
-      pieces.push(sphereGeo.clone().applyMatrix4(transform));
+      pieces.push(puff.clone().applyMatrix4(transform));
     }
     cloudGeometry = mergeGeometries(pieces);
+    puff.dispose();
     pieces.forEach((g) => g.dispose());
   }
   const group = new THREE.Group();

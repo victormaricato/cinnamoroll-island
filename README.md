@@ -52,7 +52,8 @@ Bring five stars to the summit lantern. Friends gather, the lights glow, confett
 | --- | --- |
 | `src/main.js` | Game loop and integration of gameplay systems |
 | `src/world.js`, `terrain.js` | Landmarks, collision proxies, solid platforms, terrain, static geometry batching |
-| `src/water.js`, `grass.js` | Animated water shader, instanced grass with wind and player bending |
+| `src/water.js`, `stream.js`, `grass.js` | Depth-colored reflective water, shallow rapids, tiled wind/player-bending grass |
+| `src/graphics.js`, `quality.js`, `atmosphere.js`, `trails.js` | Cinematic compositor, adaptive budgets, procedural clouds, movement effects |
 | `src/art.js`, `character.js` | Procedural geometry, Cinnamoroll animations, five island friends |
 | `src/physics.js`, `camera.js` | Movement, jump/flutter/glide, camera orbit and obstacle clearance |
 | `src/quests.js` | Data-driven story, progression rules, versioned defensive save/load |
@@ -87,19 +88,45 @@ window.__game.setView(0.5, 0.35, 12);
 window.__game.setView(0, 0.2, 9, { x: 1.5, y: 0, z: -0.75 }); // optional focus offset
 window.__game.face(0.1); // visual heading only
 window.__game.getPresentation(); // projected bounds, pose and visible particle count
+window.__game.getGraphics(); // effective tier, buffers, GPU, live controls and actual instance counts
+window.__game.pixels(); // redraw and read scene pixels on demand
 ```
 
 Teleporting moves Cinnamoroll; it does not complete quests or inject progress. The tests still use real interaction input. The debug API is absent without the explicit loopback flag.
 
-## Validation and limitations
+## Cinematic graphics
 
-- Unit tests were first run RED before implementation, then passed. Current suite: **16 tests** covering quest/save/movement behavior, analog speed, progression rejection, geometry construction, summit platform connectivity, animations, icons, manifest paths, the festival introduction, airborne pose reset and camera framing/clearance.
-- **Production build passes.** Preview successfully starts and responds on localhost under the E2E runner.
-- Headless Chrome E2E checks the desktop journey, touch controls, offline launch and thirteen screenshots. It uses debug waypoints to visit actual quest triggers; the shake capture uses real movement to leave the pond.
-- The illustrated app icon was generated and visually inspected. No game screenshots are fabricated.
-- The 60 fps desktop / 30+ fps mobile goals need real hardware measurement. Static art is batched by material, grass and blossoms are instanced, DPR is capped at 2 desktop / 1.5 touch, and automatic quality reduces grass and disables shadows under load. Water uses stylized procedural highlights, not expensive scene reflection rendering. Collision and camera obstacles use simplified proxies rather than mesh physics.
-- Touch Chrome emulation is not a substitute for testing on an actual iPhone Safari device. Audio starts only after a gesture and tolerates unavailable WebAudio.
-- The production bundle includes Three.js and currently produces Vite's advisory warning for a chunk over 500 kB.
+Pause → Detail selects **Cinematic (ultra)**, **Lush (high)**, **Gentle on battery (low)** or **Automatic**. Automatic starts low for touch/known weak GPUs and high otherwise; sustained slow frames lower its real render budget. Saved games retain the original `pip-cloudberry-v1` key. Pause → Swimming camera enables the underwater view without changing swimming or shake-dry behavior.
+
+On loopback `?debug=1`, press **G** for the hidden HTML graphics tuner: sun, exposure, bloom, fog, waves, grass density and ultra-only depth of field. Arrow keys operate focused sliders; Escape still pauses/resumes. No tuner or debug API is exposed in normal play.
+
+| Budget | Low | High | Ultra |
+| --- | --- | --- | --- |
+| DPR cap, desktop / touch | 1 / 1 | 1.5 / 1.5 | 2 / 1.5 |
+| Internal resolution scale | 85% | 100% | 100% |
+| Scene MSAA samples | 0 | 2 | 4 |
+| PCF shadow map | 1024² | 2048² | 2048² |
+| Shadow refresh cap | 10 Hz | 20 Hz | 30 Hz |
+| Bloom | off | subtle | subtle |
+| Planar reflection/refraction | off | 384², up to 5 Hz | 512², up to 7 Hz |
+| Character-focused depth of field | off | off | very subtle |
+
+The WebGLRenderer feeds RenderPass, optional BokehPass, UnrealBloomPass (threshold 0.8), a restrained grade/vignette/grain/edge-aberration pass, then OutputPass. Intermediate buffers stay linear; ACES and sRGB output happen once. A 128px procedural PMREM environment supplies PBR reflections. Broad cloud shade drifts over terrain using the same elapsed wind time, without an extra render pass. No runtime texture or model downloads are used.
+
+Repeatable checks and captures, with a production preview running on loopback:
+
+```sh
+npm run build
+npm run preview -- --host 127.0.0.1 --port 4176 --strictPort
+# In another terminal:
+npm run test:cinematic
+npm run capture:cinematic
+npm run benchmark
+```
+
+`GAME_URL` overrides the loopback URL; `CAPTURE_DIR` and `BENCHMARK_OUTPUT` override evidence locations. The benchmark uses normal browser RAF timestamps, eight seconds of warmup and eight seconds of measurement per scene. Touch emulation uses the Mac GPU; it is not phone hardware. See [capture and performance evidence](screenshots/README.md) for measured results and visual review notes.
+
+Water is deliberately stylized: reflections update at 5–7 Hz, caustics are procedural water/refraction shading rather than projected terrain illumination, and the shallow stream does not alter traversal. Cloud shapes and cave shafts are geometric/procedural rather than volumetric ray marching. Collision proxies remain simplified. Ultra adds considerable GPU cost. Actual mobile Safari performance remains unmeasured. Vite retains its advisory for the bundled Three.js chunk above 500 kB.
 
 ## Original credits
 

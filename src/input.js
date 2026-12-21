@@ -8,6 +8,7 @@ export class Input {
     this.onJump = jump;
     this.onInteract = interact;
     window.addEventListener('keydown', (e) => {
+      if (e.code !== 'Escape' && ['INPUT', 'SELECT', 'TEXTAREA'].includes(e.target.tagName)) return;
       if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code))
         e.preventDefault();
       this.keys.add(e.code);
