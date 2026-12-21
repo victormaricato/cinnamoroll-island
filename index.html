@@ -1,126 +1,505 @@
 <!doctype html>
-<html lang="en">
+<html lang="pt-BR">
   <head>
     <meta charset="UTF-8" />
-    <meta
-      name="viewport"
-      content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"
-    />
-    <meta name="theme-color" content="#8bcbd3" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#fff4e6" />
     <meta
       name="description"
-      content="A little white puppy. Two very long ears. A whole island of sweet wonders. A fan-made Cinnamoroll 3D storybook adventure."
+      content="Uma aventura acolhedora de Cinnamoroll: explore a Ilha Cloudberry, reencontre cinco amigos e recupere as Estrelas de Açúcar para iluminar o Festival das Estrelas."
     />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <link rel="icon" href="./icons/icon-180.png" />
     <link rel="apple-touch-icon" href="./icons/icon-180.png" />
     <link rel="manifest" href="./manifest.webmanifest" />
-    <title>Cinnamoroll: Cloudberry Island</title>
-    <script type="module" crossorigin src="./assets/index-nRmE7dZb.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-RPko8PU-.css">
+    <title>Cinnamoroll e a Ilha Cloudberry</title>
+    <script type="module" crossorigin src="./assets/index-DNPhrA7k.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-nnDViiE1.css">
   </head>
   <body>
-    <canvas id="world" aria-label="Cinnamoroll’s three-dimensional island adventure"></canvas>
-    <div id="loading">
-      <div class="loading-leaf"></div>
-      <p>A little wonder is growing…</p>
+    <svg class="icon-library" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <symbol id="icon-star" viewBox="0 0 24 24">
+        <path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9Z" />
+      </symbol>
+      <symbol id="icon-cloud" viewBox="0 0 24 24">
+        <path d="M7 19a5 5 0 0 1-.8-9.9 6.5 6.5 0 0 1 12.5 1.7A4.1 4.1 0 0 1 18 19Z" />
+      </symbol>
+      <symbol id="icon-pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" /></symbol>
+      <symbol id="icon-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18" /></symbol>
+      <symbol id="icon-arrow" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7" /></symbol>
+      <symbol id="icon-sound" viewBox="0 0 24 24">
+        <path d="m11 4-6 5H2v6h3l6 5Zm4 4a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14" />
+      </symbol>
+      <symbol id="icon-compass" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="9" />
+        <path d="m16 8-2 6-6 2 2-6Z" />
+      </symbol>
+      <symbol id="icon-mouse" viewBox="0 0 24 24">
+        <rect x="6" y="2" width="12" height="20" rx="6" />
+        <path d="M12 2v7M6 10h12" />
+      </symbol>
+      <symbol id="icon-touch" viewBox="0 0 24 24">
+        <path
+          d="M8 12V5a2 2 0 0 1 4 0v6-2a2 2 0 0 1 4 0v2a2 2 0 0 1 4 0v5c0 4-3 6-6 6-3 0-4-2-6-4l-4-4a2 2 0 0 1 3-3l3 3"
+        />
+      </symbol>
+    </svg>
+    <canvas
+      id="world"
+      aria-label="Ilha Cloudberry em três dimensões. Use o guia Como jogar para conhecer os controles."
+    ></canvas>
+    <div id="loading" role="status">
+      <div class="loading-cloud">
+        <svg class="icon"><use href="#icon-cloud" /></svg>
+      </div>
+      <h2>Preparando a ilha…</h2>
+      <p id="loading-tip">Uma brisa suave está trazendo você até aqui.</p>
+      <div class="loading-dots"><i></i><i></i><i></i></div>
     </div>
     <main id="title" class="title">
       <div class="title-copy">
-        <p class="eyebrow">LONG EARS. OPEN SKY.</p>
-        <h1>
-          <span class="pip-word">Cinnamoroll:</span><span class="cloudberry-word">Cloudberry</span
-          ><span class="island-word">Island</span>
-        </h1>
-        <p class="tagline">
-          The Star Festival lantern lost its five Sugar Stars. <br />Help Cinnamoroll bring them
-          home.
+        <p class="eyebrow">
+          <svg class="icon"><use href="#icon-star" /></svg> UMA PEQUENA AVENTURA, UM CÉU INTEIRO
         </p>
-        <button id="start" class="primary">
-          Let’s adventure <span aria-hidden="true">↗</span>
-        </button>
+        <h1>
+          <span class="pip-word">Cinnamoroll</span
+          ><span class="island-word">e a Ilha <span class="cloudberry-word">Cloudberry</span></span>
+        </h1>
+        <div class="title-rule">
+          <span></span><svg class="icon"><use href="#icon-cloud" /></svg><span></span>
+        </div>
+        <p class="tagline">
+          As cinco Estrelas de Açúcar se perderam. Ajude Cinnamoroll e seus amigos a acender a
+          lanterna do Festival das Estrelas!
+        </p>
+        <p id="saved-summary" hidden></p>
+        <div class="title-menu">
+          <button id="start" class="primary">
+            Jogar <svg class="icon"><use href="#icon-arrow" /></svg>
+          </button>
+          <button class="secondary title-help" data-open="help">Como jogar</button>
+          <div class="title-links">
+            <button data-open="settings" class="text-button">Ajustes</button
+            ><span aria-hidden="true">·</span
+            ><button data-open="credits" class="text-button">Créditos</button>
+          </div>
+        </div>
       </div>
       <div class="title-bottom">
-        <span class="title-note">Fan-made, not affiliated with Sanrio</span
-        ><button id="title-sound" class="sound-button" aria-label="Toggle sound">Sound off</button>
+        <span class="title-note">Feito por fãs · sem vínculo com a Sanrio</span
+        ><button id="title-sound" class="sound-button" aria-label="Ativar som">
+          <svg class="icon"><use href="#icon-sound" /></svg> Som desligado
+        </button>
       </div>
-      <div class="corner-star one">✦</div>
-      <div class="corner-star two">✧</div>
+      <div class="corner-star one" aria-hidden="true">✦</div>
+      <div class="corner-star two" aria-hidden="true">✧</div>
+      <span class="scene-caption" aria-hidden="true">Um lugar para voar sem pressa.</span>
     </main>
-    <section id="hud" hidden>
+    <section id="hud" hidden aria-label="Sua aventura">
       <div class="quest-panel">
         <div class="quest-top">
-          <span class="eyebrow">THE STAR FESTIVAL</span><span id="star-count">0 / 5 <b>★</b></span>
+          <span id="mission-label" class="eyebrow">Missão 1 de 5</span
+          ><svg class="icon"><use href="#icon-star" /></svg>
         </div>
         <h2 id="quest-title"></h2>
         <p id="quest-hint"></p>
-        <div id="quest-progress" aria-label="Quest progress"></div>
+        <div id="quest-progress" aria-label="Progresso das cinco Estrelas de Açúcar"></div>
       </div>
-      <button id="pause-button" aria-label="Pause game">Ⅱ</button>
-      <div id="compass"><span id="compass-arrow">↑</span><span id="compass-text"></span></div>
-      <div id="location"></div>
+      <div class="hud-actions">
+        <span id="star-count" aria-label="Estrelas encontradas">0 / 5 <b>★</b></span
+        ><button id="pause-button" class="icon-button" aria-label="Pausar e abrir o Diário">
+          <svg class="icon"><use href="#icon-pause" /></svg></button
+        ><button id="hud-help" class="icon-button" data-open="help" aria-label="Como jogar">
+          ?
+        </button>
+      </div>
+      <div id="compass" aria-label="Direção do próximo objetivo">
+        <span id="compass-arrow">↑</span><span id="compass-text"></span>
+      </div>
+      <div id="location" role="status"></div>
       <div id="toast" role="status"></div>
       <div id="prompt"></div>
+      <div id="hint" hidden>
+        <svg class="icon"><use href="#icon-compass" /></svg><span id="hint-text"></span
+        ><button id="dismiss-hint" class="icon-button" aria-label="Fechar dica">
+          <svg class="icon"><use href="#icon-close" /></svg>
+        </button>
+      </div>
       <div class="keyboard-hint">
-        WASD move <i>·</i> Space jump / flutter <i>·</i> Shift glide <i>·</i> E talk <i>·</i> drag
-        to look
+        <kbd>WASD</kbd> mover <span>·</span> <kbd>Espaço</kbd> pular <span>·</span>
+        <kbd>E</kbd> falar <span>·</span> <kbd>Esc</kbd> Diário
       </div>
     </section>
-    <section id="dialogue" hidden aria-label="Character dialogue">
+    <section id="dialogue" hidden aria-label="Conversa com um amigo">
       <div id="portrait"></div>
       <div class="dialogue-content">
         <div class="dialogue-heading">
           <strong id="speaker"></strong><span id="speaker-role"></span>
         </div>
-        <p id="dialogue-text"></p>
-        <button id="advance">Continue <span>Space / E ↗</span></button>
+        <p id="dialogue-text" aria-live="polite"></p>
+        <button id="advance">
+          Continuar <span>Espaço / E</span><svg class="icon"><use href="#icon-arrow" /></svg>
+        </button>
       </div>
     </section>
     <div id="touch-controls" hidden>
-      <div id="joystick" aria-label="Movement joystick"><div id="stick"></div></div>
+      <div id="joystick" aria-label="Controle de movimento"><div id="stick"></div></div>
       <div class="touch-actions">
-        <button id="touch-interact" aria-label="Interact">Talk</button
-        ><button id="touch-glide" aria-label="Hold to glide">Glide</button
-        ><button id="touch-jump" aria-label="Jump">Jump</button>
+        <button id="touch-interact" aria-label="Falar ou interagir">Falar</button
+        ><button id="touch-glide" aria-label="Segure para planar">Planar</button
+        ><button id="touch-jump" aria-label="Pular">Pular</button>
       </div>
     </div>
-    <section id="pause" class="overlay" hidden>
-      <div class="paper">
-        <p class="eyebrow">TAKE A LITTLE BREATHER</p>
-        <h2>A quiet moment</h2>
-        <label>Music <input id="music" type="range" min="0" max="1" step=".05" /></label
-        ><label>Little sounds <input id="fx" type="range" min="0" max="1" step=".05" /></label
-        ><label
-          >Detail
-          <select id="quality">
-            <option value="auto">Automatic</option>
-            <option value="high">Lush</option>
-            <option value="low">Gentle on battery</option>
-          </select></label
-        >
-        <p class="settings-hint">
-          Jump again in the air to flutter. Hold Glide after Milk shows you how to use your ears.
-          Follow the compass to your next friend.
-        </p>
-        <button id="resume" class="primary">Back to the breeze</button
-        ><button id="recover" class="secondary">Return to the trail</button
-        ><button id="reset" class="text-button">Start a fresh adventure</button>
-        <p id="reset-note"></p>
+    <section
+      id="help"
+      class="overlay"
+      hidden
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="help-title"
+    >
+      <div class="paper guide-paper">
+        <header class="modal-header">
+          <div>
+            <p class="eyebrow">SEU GUIA PARA A ILHA</p>
+            <h2 id="help-title">Como jogar</h2>
+          </div>
+          <button class="icon-button close-button" data-close aria-label="Fechar Como jogar">
+            <svg class="icon"><use href="#icon-close" /></svg>
+          </button>
+        </header>
+        <div class="guide-content">
+          <div class="guide-intro">
+            <section>
+              <h3>A história</h3>
+              <p>
+                A brisa espalhou as cinco Estrelas de Açúcar pela ilha. Sem elas, a Lanterna do
+                Festival perdeu seu brilho. Mas uma boa amizade sempre ilumina o caminho.
+              </p>
+            </section>
+            <section>
+              <h3>Seu objetivo</h3>
+              <p>
+                Ajude os cinco amigos, recupere as cinco estrelas e leve a luz até o
+                <strong>Cume</strong>. Depois do Festival das Estrelas, a ilha continua aberta para
+                você explorar sem pressa.
+              </p>
+            </section>
+          </div>
+          <h3 class="section-heading">Do seu jeito</h3>
+          <div class="control-columns">
+            <section class="control-card">
+              <h4>
+                <svg class="icon"><use href="#icon-mouse" /></svg> Teclado e mouse
+              </h4>
+              <div class="key-diagram" aria-hidden="true">
+                <kbd>W</kbd>
+                <div><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></div>
+                <span>ou as setas</span>
+              </div>
+              <dl>
+                <div>
+                  <dt>WASD / setas</dt>
+                  <dd>Caminhar</dd>
+                </div>
+                <div>
+                  <dt>Arrastar o mouse</dt>
+                  <dd>Girar a câmera</dd>
+                </div>
+                <div>
+                  <dt>Roda do mouse</dt>
+                  <dd>Aproximar / afastar</dd>
+                </div>
+                <div>
+                  <dt>Espaço</dt>
+                  <dd>Pular; de novo no ar, flutuar</dd>
+                </div>
+                <div>
+                  <dt>Shift</dt>
+                  <dd>Segurar para planar com as orelhas</dd>
+                </div>
+                <div>
+                  <dt>E</dt>
+                  <dd>Falar / interagir</dd>
+                </div>
+                <div>
+                  <dt>Esc</dt>
+                  <dd>Pausar e abrir o Diário</dd>
+                </div>
+              </dl>
+            </section>
+            <section class="control-card">
+              <h4>
+                <svg class="icon"><use href="#icon-touch" /></svg> Celular
+              </h4>
+              <div class="touch-diagram" aria-hidden="true">
+                <span class="mini-joystick"><i></i></span
+                ><span class="mini-buttons"><i>Falar</i><i>Planar</i><i>Pular</i></span>
+              </div>
+              <dl>
+                <div>
+                  <dt>Controle à esquerda</dt>
+                  <dd>Caminhar</dd>
+                </div>
+                <div>
+                  <dt>Arrastar pela cena</dt>
+                  <dd>Girar a câmera</dd>
+                </div>
+                <div>
+                  <dt>Pinça com dois dedos</dt>
+                  <dd>Aproximar / afastar</dd>
+                </div>
+                <div>
+                  <dt>Pular</dt>
+                  <dd>Toque; de novo no ar, flutue</dd>
+                </div>
+                <div>
+                  <dt>Planar</dt>
+                  <dd>Segure depois de aprender com Milk</dd>
+                </div>
+                <div>
+                  <dt>Falar</dt>
+                  <dd>Conversar / interagir</dd>
+                </div>
+                <div>
+                  <dt>Botão de pausa</dt>
+                  <dd>Abrir seu Diário</dd>
+                </div>
+              </dl>
+            </section>
+          </div>
+          <section class="guide-tips">
+            <h3>Pequenos segredos do caminho</h3>
+            <ul>
+              <li>
+                Suas orelhas guardam uma surpresa: Milk vai ensinar você a planar. Procure as
+                correntes de ar para ganhar altura.
+              </li>
+              <li>
+                Entre na água para nadar. Use o ajuste de câmera para mergulhar com o olhar e veja
+                Cinnamoroll se sacudir ao sair.
+              </li>
+              <li>
+                A bússola mostra seu próximo destino. Siga o brilho da estrela e converse com seus
+                amigos.
+              </li>
+              <li>
+                A aventura é salva automaticamente. Se você se perder, volte ao último ponto seguro
+                pelo Diário.
+              </li>
+            </ul>
+          </section>
+          <section>
+            <h3>Amigos pelo caminho</h3>
+            <div class="friend-gallery">
+              <article>
+                <div class="friend-portrait" data-portrait="0"></div>
+                <h4>Mocha</h4>
+                <p>O padeiro</p>
+                <small>Campo do Café</small>
+              </article>
+              <article>
+                <div class="friend-portrait" data-portrait="1"></div>
+                <h4>Milk</h4>
+                <p>A sonhadora</p>
+                <small>Lago do Leite</small>
+              </article>
+              <article>
+                <div class="friend-portrait" data-portrait="2"></div>
+                <h4>Chiffon</h4>
+                <p>A cantora</p>
+                <small>Cachoeira Sussurro</small>
+              </article>
+              <article>
+                <div class="friend-portrait" data-portrait="3"></div>
+                <h4>Espresso</h4>
+                <p>O estudioso</p>
+                <small>Gruta de Cristal</small>
+              </article>
+              <article>
+                <div class="friend-portrait" data-portrait="4"></div>
+                <h4>Cappuccino</h4>
+                <p>O pintor</p>
+                <small>Raiz de Canela</small>
+              </article>
+            </div>
+          </section>
+          <p class="fan-note">
+            Uma homenagem feita por fãs, com carinho. Sem vínculo com a Sanrio.
+          </p>
+          <button class="primary guide-done" data-close>
+            Entendi, vamos jogar <svg class="icon"><use href="#icon-arrow" /></svg>
+          </button>
+        </div>
       </div>
     </section>
-    <section id="finale" class="overlay finale" hidden>
-      <div class="paper">
-        <p class="eyebrow">FIVE LITTLE STARS. ONE BIG FEELING.</p>
-        <div class="finale-stars">✦ ✦ ✦ ✦ ✦</div>
-        <h2>You brought<br />the light home.</h2>
-        <p>And all along, the brightest part<br />was the friends you found on the way.</p>
-        <p class="thanks">Thank you for adventuring with Cinnamoroll.</p>
-        <button id="free-roam" class="primary">Stay a little longer <span>↗</span></button>
-        <p class="credits">
-          Cinnamoroll: Cloudberry Island<br />Fan-made · not affiliated with Sanrio<br />Made
-          entirely from shapes, color, and a little curiosity.
+    <section
+      id="intro"
+      class="overlay intro"
+      hidden
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="intro-title"
+    >
+      <div class="paper intro-paper">
+        <p id="intro-count" class="eyebrow">CAPÍTULO 1 DE 3</p>
+        <div id="intro-art" aria-hidden="true"></div>
+        <h2 id="intro-title">Uma noite para brilhar</h2>
+        <p id="intro-text">Na Ilha Cloudberry, todos se preparam para o Festival das Estrelas.</p>
+        <button id="intro-next" class="primary">
+          Continuar <svg class="icon"><use href="#icon-arrow" /></svg></button
+        ><button id="intro-skip" class="text-button">Pular introdução</button>
+      </div>
+    </section>
+    <section
+      id="pause"
+      class="overlay"
+      hidden
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="pause-title"
+    >
+      <div class="paper journal-paper">
+        <header class="modal-header">
+          <div>
+            <p class="eyebrow">UM RESPIRO NO CAMINHO</p>
+            <h2 id="pause-title">Diário da aventura</h2>
+          </div>
+          <button class="icon-button close-button" data-close aria-label="Fechar Diário">
+            <svg class="icon"><use href="#icon-close" /></svg>
+          </button>
+        </header>
+        <nav class="journal-tabs" aria-label="Páginas do Diário" role="tablist">
+          <button data-tab="journal" class="active" role="tab" aria-selected="true">
+            Sua jornada</button
+          ><button data-tab="settings" role="tab" aria-selected="false">Ajustes</button
+          ><button data-tab="help" role="tab" aria-selected="false">Como jogar</button>
+        </nav>
+        <div id="journal-panel"><div id="journal-content"></div></div>
+        <div id="settings-panel" hidden>
+          <p class="settings-hint">
+            Deixe a ilha do seu jeito. Os ajustes são salvos automaticamente.
+          </p>
+          <label
+            >Música
+            <input
+              id="music"
+              aria-label="Volume da música"
+              type="range"
+              min="0"
+              max="1"
+              step=".05" /></label
+          ><label
+            >Efeitos sonoros
+            <input
+              id="fx"
+              aria-label="Volume dos efeitos sonoros"
+              type="range"
+              min="0"
+              max="1"
+              step=".05" /></label
+          ><label
+            >Qualidade gráfica
+            <select id="quality">
+              <option value="auto">Automática</option>
+              <option value="low">Baixa</option>
+              <option value="high">Alta</option>
+              <option value="ultra">Ultra</option>
+            </select></label
+          ><label
+            >Câmera ao nadar
+            <select id="swim-camera">
+              <option value="surface">Acima da água</option>
+              <option value="underwater">Debaixo d’água</option>
+            </select></label
+          ><label
+            >Sensibilidade da câmera
+            <input id="sensitivity" type="range" min="0.4" max="2" step="0.1" value="1" /></label
+          ><label>Inverter câmera vertical <input id="invert-camera" type="checkbox" /></label
+          ><label>Reduzir movimentos <input id="reduced-motion" type="checkbox" /></label
+          ><label>Vibração <input id="vibration" type="checkbox" checked /></label>
+        </div>
+        <div class="journal-actions">
+          <button id="resume" class="primary">
+            Continuar <svg class="icon"><use href="#icon-arrow" /></svg></button
+          ><button id="recover" class="secondary">Voltar ao último ponto seguro</button>
+          <div class="journal-footer">
+            <button id="reset" class="text-button">Recomeçar aventura</button
+            ><button id="exit-title" class="text-button">Sair para o título</button>
+          </div>
+          <p id="reset-note" role="status"></p>
+        </div>
+      </div>
+    </section>
+    <section
+      id="credits"
+      class="overlay"
+      hidden
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="credits-title"
+    >
+      <div class="paper credits-paper">
+        <header class="modal-header">
+          <div>
+            <p class="eyebrow">FEITO COM CARINHO</p>
+            <h2 id="credits-title">Créditos</h2>
+          </div>
+          <button class="icon-button close-button" data-close aria-label="Fechar Créditos">
+            <svg class="icon"><use href="#icon-close" /></svg>
+          </button>
+        </header>
+        <div class="credits-cloud">
+          <svg class="icon"><use href="#icon-cloud" /></svg>
+        </div>
+        <h3>Cinnamoroll e a Ilha Cloudberry</h3>
+        <p>
+          Uma aventura de fãs sobre amizade, pequenas descobertas e a alegria de voltar para casa.
         </p>
+        <p>
+          Cinnamoroll e seus amigos pertencem à Sanrio. Este projeto independente não tem vínculo,
+          patrocínio ou aprovação da Sanrio.
+        </p>
+        <p>
+          A ilha, os personagens tridimensionais e a trilha sonora são criados por formas, cores e
+          som procedural.
+        </p>
+        <div class="license-note">
+          <strong>Software e fontes</strong>
+          <p>
+            Three.js · licença MIT<br />Fredoka · Ben Nathan · SIL Open Font License 1.1<br />Nunito
+            · Vernon Adams, Cyreal e Jacques Le Bailly · SIL Open Font License 1.1
+          </p>
+          <p>
+            Os avisos completos acompanham a distribuição em
+            <a href="./THIRD_PARTY_NOTICES.txt" target="_blank" rel="noopener"
+              >Licenças e atribuições</a
+            >.
+          </p>
+        </div>
+        <button class="secondary" data-close>Voltar à ilha</button>
+      </div>
+    </section>
+    <section
+      id="finale"
+      class="overlay finale"
+      hidden
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="finale-title"
+    >
+      <div class="paper">
+        <p class="eyebrow">O FESTIVAL DAS ESTRELAS</p>
+        <div class="finale-stars" aria-label="Cinco estrelas recuperadas">
+          <span>✦</span><span>✦</span><span>✦</span><span>✦</span><span>✦</span>
+        </div>
+        <h2 id="finale-title">Você trouxe a luz de volta!</h2>
+        <p>Cada estrela guarda um pedacinho dessa amizade. Agora a ilha inteira pode brilhar.</p>
+        <p class="thanks">Obrigado por voar com Cinnamoroll.</p>
+        <button id="free-roam" class="primary">
+          Continuar explorando <svg class="icon"><use href="#icon-arrow" /></svg></button
+        ><button class="text-button" data-open="credits">Créditos</button>
       </div>
     </section>
   </body>
