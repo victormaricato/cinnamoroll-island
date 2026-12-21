@@ -11,7 +11,12 @@ test('stream connects waterfall toward ocean within a two-draw geometry budget',
   let triangles = 0;
   scene.traverse((object) => {
     if (!object.isMesh) return;
-    draws++;
+    draws +=
+      object.material.transparent &&
+      object.material.side === THREE.DoubleSide &&
+      !object.material.forceSinglePass
+        ? 2
+        : 1;
     triangles +=
       ((object.geometry.index?.count ?? object.geometry.attributes.position.count) / 3) *
       (object.isInstancedMesh ? object.count : 1);
@@ -32,4 +37,33 @@ test('stream connects waterfall toward ocean within a two-draw geometry budget',
   }
   stream.update(2.5);
   assert.equal(stream.mesh.material.uniforms.time.value, 2.5);
+});
+
+test('waterfall uses a flowing curtain and one instanced foam bank without rigid pipe geometry', async () => {
+  const { createWaterfall } = await import('../src/stream.js');
+  assert.equal(typeof createWaterfall, 'function');
+  const scene = new THREE.Scene();
+  const waterfall = createWaterfall(scene);
+  let draws = 0;
+  let triangles = 0;
+  scene.traverse((object) => {
+    if (!object.isMesh) return;
+    draws +=
+      object.material.transparent &&
+      object.material.side === THREE.DoubleSide &&
+      !object.material.forceSinglePass
+        ? 2
+        : 1;
+    triangles +=
+      ((object.geometry.index?.count ?? object.geometry.attributes.position.count) / 3) *
+      (object.count ?? 1);
+    assert.ok([...object.geometry.attributes.position.array].every(Number.isFinite));
+  });
+  assert.ok(draws <= 2);
+  assert.ok(triangles < 2000);
+  waterfall.update(3.2);
+  assert.equal(waterfall.mesh.material.uniforms.time.value, 3.2);
+  assert.equal(waterfall.foam.material.uniforms.time.value, 3.2);
+  waterfall.mesh.geometry.computeBoundingBox();
+  assert.ok(waterfall.mesh.geometry.boundingBox.getSize(new THREE.Vector3()).y > 9);
 });

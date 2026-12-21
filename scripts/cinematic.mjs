@@ -1,6 +1,7 @@
 import { chromium } from 'playwright';
 import fs from 'node:fs';
 import path from 'node:path';
+import { writeJsonOutput } from './output.mjs';
 const output = process.env.CAPTURE_DIR || 'screenshots/cinematic';
 const base = process.env.GAME_URL || 'http://127.0.0.1:4176/?debug=1';
 fs.mkdirSync(output, { recursive: true });
@@ -57,7 +58,7 @@ try {
     const a = window.__game.waypoint('npc', 0);
     window.__game.teleport(a.x - 6.6, a.y, a.z - 0.2);
     window.__game.face(-0.3);
-    window.__game.setView(-0.22, 0.23, 11.8, { x: 2.45, y: 0.5, z: -0.75 });
+    window.__game.setView(-0.22, 0.32, 11.8, { x: 2.45, y: 0.5, z: -0.75 });
   });
   await capture(p, '02-meadow');
   await talk(p, 0);
@@ -67,9 +68,9 @@ try {
   await p.waitForFunction(() => window.__game.getState().player.y > 13);
   await p.keyboard.down('ShiftLeft');
   await p.evaluate(() => {
-    window.__game.teleport(19, 16, 5);
+    window.__game.teleport(22, 12, 3);
     window.__game.face(0.5);
-    window.__game.setView(0.55, 0.25, 13);
+    window.__game.setView(0.55, 0.65, 14, { x: 0, y: -1.5, z: 0 });
   });
   await capture(p, '03-glide');
   await p.keyboard.up('ShiftLeft');
@@ -136,11 +137,36 @@ try {
   await phone.locator('#start').tap();
   await capture(phone, '11-mobile-play');
   await mobile.close();
-  fs.writeFileSync(
+  const qualityContext = await browser.newContext({
+    viewport: { width: 1600, height: 1000 },
+    deviceScaleFactor: 1,
+  });
+  const qualityPage = await qualityContext.newPage();
+  qualityPage.on('pageerror', (e) => errors.push(e.message));
+  qualityPage.on('console', (m) => {
+    if (m.type() === 'error') errors.push(m.text());
+  });
+  await qualityPage.goto(base);
+  await qualityPage.waitForFunction(() => window.__game);
+  await qualityPage.locator('#start').click();
+  for (const [index, tier] of ['auto', 'low'].entries()) {
+    await qualityPage.keyboard.press('Escape');
+    await qualityPage.locator('#quality').selectOption(tier);
+    await qualityPage.locator('#resume').click();
+    await waypoint(qualityPage, 'pond');
+    await qualityPage.evaluate(() => {
+      window.__game.face(0);
+      window.__game.setView(0.35, 0.18, 8);
+    });
+    if (tier === 'auto') await qualityPage.waitForTimeout(6500);
+    await capture(qualityPage, `${12 + index}-pond-${tier}`);
+  }
+  await qualityContext.close();
+  writeJsonOutput(
     output.startsWith('screenshots')
       ? 'tmp-llm/cinn10/final-capture-data.json'
       : path.join(output, 'capture-data.json'),
-    JSON.stringify({ report, errors }, null, 2),
+    { report, errors },
   );
   if (errors.length) throw Error(errors.join('\n'));
   console.log(`Captured ${report.length} cinematic views in ${output}`);

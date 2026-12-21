@@ -111,7 +111,7 @@ On loopback `?debug=1`, press **G** for the hidden HTML graphics tuner: sun, exp
 | Planar reflection/refraction | off | 384², up to 5 Hz | 512², up to 7 Hz |
 | Character-focused depth of field | off | off | very subtle |
 
-The WebGLRenderer feeds RenderPass, optional BokehPass, UnrealBloomPass (threshold 0.8), a restrained grade/vignette/grain/edge-aberration pass, then OutputPass. Intermediate buffers stay linear; ACES and sRGB output happen once. A 128px procedural PMREM environment supplies PBR reflections. Broad cloud shade drifts over terrain using the same elapsed wind time, without an extra render pass. No runtime texture or model downloads are used.
+The WebGLRenderer feeds RenderPass, optional BokehPass, UnrealBloomPass (threshold 0.8), a restrained grade/vignette/grain/edge-aberration pass, then OutputPass. Intermediate buffers stay linear; ACES and sRGB output happen once. A 128px procedural PMREM environment supplies PBR reflections. A single procedural sky supplies cyan-to-apricot atmosphere and a localized low sun; summit elevation and the festival state blend the same scene into lavender/rose dusk. Shared flower/fern buffers and tiled bent grass concentrate detail along clear walking routes. Broad cloud shade drifts over terrain using the same elapsed wind time, without an extra render pass. No runtime texture or model downloads are used.
 
 Repeatable checks and captures, with a production preview running on loopback:
 
@@ -124,9 +124,9 @@ npm run capture:cinematic
 npm run benchmark
 ```
 
-`GAME_URL` overrides the loopback URL; `CAPTURE_DIR` and `BENCHMARK_OUTPUT` override evidence locations. The benchmark uses normal browser RAF timestamps, eight seconds of warmup and eight seconds of measurement per scene. Touch emulation uses the Mac GPU; it is not phone hardware. See [capture and performance evidence](screenshots/README.md) for measured results and visual review notes.
+`GAME_URL` overrides the loopback URL; `CAPTURE_DIR` and `BENCHMARK_OUTPUT` override evidence locations. Output parents are created automatically, including on a clean checkout; `BENCHMARK_OUTPUT=benchmark.json` also works. Cinematic captures include the eleven scene/device views plus matching daylight Auto and Low pond captures. The benchmark uses normal browser RAF timestamps, eight seconds of warmup and eight seconds of measurement per scene. Touch emulation uses the Mac GPU; it is not phone hardware. See [capture and performance evidence](screenshots/README.md) for measured results and visual review notes.
 
-Water is deliberately stylized: reflections update at 5–7 Hz, caustics are procedural water/refraction shading rather than projected terrain illumination, and the shallow stream does not alter traversal. Cloud shapes and cave shafts are geometric/procedural rather than volumetric ray marching. Collision proxies remain simplified. Ultra adds considerable GPU cost. Actual mobile Safari performance remains unmeasured. Vite retains its advisory for the bundled Three.js chunk above 500 kB.
+Water is deliberately stylized: reflections update at 5–7 Hz, caustics use procedural surface shading and a small pond-floor mesh rather than ray-traced illumination, and the shallow stream does not alter traversal. Swimming lowers only the visual body and hides its contact decal, preserving physics and saves. The underwater ceiling uses stylized translucency to retain the swimmer silhouette. Cloud shapes and cave shafts are geometric/procedural rather than volumetric ray marching. Collision proxies remain simplified. Ultra adds considerable GPU cost. Actual mobile Safari performance remains unmeasured. Vite retains its advisory for the bundled Three.js chunk above 500 kB.
 
 ## Original credits
 

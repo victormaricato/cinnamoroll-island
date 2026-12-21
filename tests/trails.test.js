@@ -50,3 +50,15 @@ test('water entry emits a ripple once and teleporting does not paint a trail acr
   }
   trail.dispose();
 });
+
+test('entry ripple sits above the real pond surface instead of disappearing below it', () => {
+  const trail = createTrails(new THREE.Scene());
+  const player = { x: 22, y: 0.5, z: 3, swimming: false, grounded: false };
+  trail.update(0.016, 0, player);
+  player.swimming = true;
+  trail.update(0.016, 0.016, player);
+  const matrix = new THREE.Matrix4();
+  trail.rings.getMatrixAt(0, matrix);
+  assert.ok(matrix.elements[13] > 0.65);
+  trail.dispose();
+});

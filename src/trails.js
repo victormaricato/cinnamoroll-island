@@ -164,7 +164,7 @@ export function createTrails(scene) {
       if (player.swimming && (!wasSwimming || (moving && rippleTimer <= 0))) {
         const i = rippleCursor++ % RIPPLES;
         rippleLife[i] = 1.4;
-        ripplePositions.set([player.x, 0.57, player.z], i * 3);
+        ripplePositions.set([player.x, 0.73, player.z], i * 3);
         rippleTimer = 0.65;
         if (!wasSwimming) for (let n = 0; n < 12; n++) spawn(player, 'swim', t);
       }

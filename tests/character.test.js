@@ -134,3 +134,16 @@ test('static details inside animated character parts share draws without droppin
     assert.equal(eyes.length, 2, 'separate blink groups survive batching');
   }
 });
+
+test('swimming submerges the visual body and removes the floating contact disc without moving its anchor', () => {
+  const hero = createCinnamoroll();
+  hero.root.position.set(22, 0.5, 3);
+  const anchor = hero.root.position.clone();
+  hero.update(1, 0.016, { swimming: true, grounded: true });
+  assert.ok(hero.body.position.y < -0.9, 'chest intersects the .65 waterline');
+  assert.equal(hero.root.getObjectByName('contact-shadow').visible, false);
+  assert.deepEqual(hero.root.position, anchor, 'physics and camera anchor are unchanged');
+  hero.update(1, 0.016, { grounded: true });
+  assert.ok(Math.abs(hero.body.position.y) < 0.1, 'leaving water restores standing pose');
+  assert.equal(hero.root.getObjectByName('contact-shadow').visible, true);
+});

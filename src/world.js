@@ -14,8 +14,9 @@ import {
 } from './art.js';
 import { createTerrain, terrainHeight } from './terrain.js';
 import { createWater } from './water.js';
-import { createGrass } from './grass.js';
-import { MAZE_ROUTE } from './quests.js';
+import { createGrass, isMeadowPlantingSpot, meadowPathDistance, MEADOW_ROUTES } from './grass.js';
+import { festivalDusk } from './atmosphere.js';
+import { createWaterfall } from './stream.js';
 export function createWorld(scene) {
   const rand = random(99),
     platforms = [],
@@ -25,9 +26,9 @@ export function createWorld(scene) {
   const terrain = createTerrain(scene);
   const water = createWater(scene),
     grass = createGrass(scene);
-  const hemi = new THREE.HemisphereLight('#e8ecff', '#a6b98c', 1.05);
+  const hemi = new THREE.HemisphereLight('#e0edff', '#82958c', 1.15);
   scene.add(hemi);
-  const sun = new THREE.DirectionalLight('#ffe1b0', 2.4);
+  const sun = new THREE.DirectionalLight('#fff0d8', 2.0);
   sun.position.set(-35, 65, 38);
   sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);
@@ -43,23 +44,10 @@ export function createWorld(scene) {
   sun.shadow.normalBias = 0.035;
   scene.add(sun);
   scene.add(sun.target);
-  const sky = new THREE.Mesh(
-    new THREE.SphereGeometry(480, 32, 20),
-    new THREE.ShaderMaterial({
-      side: THREE.BackSide,
-      depthWrite: false,
-      uniforms: {},
-      vertexShader:
-        'varying vec3 p;void main(){p=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-      fragmentShader:
-        'varying vec3 p;void main(){float h=smoothstep(-20.,260.,p.y);vec3 c=mix(vec3(.65,.55,.44),vec3(.17,.38,.60),h);float glow=pow(max(0.,dot(normalize(p),normalize(vec3(-85.,100.,-170.)))),20.);c=mix(c,vec3(.86,.68,.43),glow*.45);gl_FragColor=vec4(c,1.);}',
-    }),
-  );
-  scene.add(sky);
-  ellipsoid(scene, '#fff1b7', -85, 100, -170, 18, 18, 18, {
-    emissive: '#ffe9a4',
-    emissiveIntensity: 1,
-  });
+  const rim = new THREE.DirectionalLight('#fff0e5', 1.1);
+  rim.position.set(25, 25, 32);
+  scene.add(rim);
+  let dusk = 0;
   for (let i = 0; i < 24; i++) {
     const a = (i / 24) * Math.PI * 2;
     const cl = cloud(
@@ -97,30 +85,17 @@ export function createWorld(scene) {
         const t = s / len,
           x = a[0] + (b[0] - a[0]) * t,
           z = a[1] + (b[1] - a[1]) * t;
-        const m = new THREE.Mesh(new THREE.CircleGeometry(r, 10), material(color));
+        const m = new THREE.Mesh(
+          new THREE.CircleGeometry(r * (1 + 0.09 * Math.sin(s * 2.7 + x)), 12),
+          material(color),
+        );
         m.rotation.x = -Math.PI / 2;
-        m.position.set(x, terrainHeight(x, z) + 0.035, z);
+        m.position.set(x + Math.sin(s * 1.9) * 0.12, terrainHeight(x, z) + 0.035, z);
         scene.add(m);
       }
     }
   }
-  path([[0, 16], [-6, 7], ...MAZE_ROUTE]);
-  path([
-    [-6, 7],
-    [6, 12],
-    [12, 12],
-    [35, 17],
-    [40, -10],
-    [38, -24],
-    [36, -47],
-    [28, -56],
-  ]);
-  path([
-    [-6, 7],
-    [-10, -24],
-    [-22, -40],
-    [-30, -41],
-  ]);
+  for (const route of MEADOW_ROUTES.slice(0, 3)) path(route);
   const rockGeometry = new THREE.IcosahedronGeometry(1, 2);
   const rockPosition = rockGeometry.attributes.position;
   for (let i = 0; i < rockPosition.count; i++) {
@@ -141,22 +116,27 @@ export function createWorld(scene) {
     parent.add(m);
     return m;
   }
-  for (let i = 0; i < 18; i++) {
-    const a = (i / 18) * Math.PI * 2;
-    const x = Math.sin(a) * (105 + rand() * 13),
-      z = Math.cos(a) * (105 + rand() * 13);
-    rock(
-      scene,
-      i % 2 ? '#bcc4c4' : '#d2c7bd',
-      x,
-      -3,
-      z,
-      12 + rand() * 9,
-      15 + rand() * 20,
-      10 + rand() * 10,
-    );
-    rock(scene, '#f0e9d7', x, 10 + (i % 4) * 3, z, 7, 7 + (i % 3) * 2, 6);
+  const hills = new THREE.InstancedMesh(
+    new THREE.SphereGeometry(1, 12, 8),
+    new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 1 }),
+    48,
+  );
+  const hillTransform = new THREE.Object3D();
+  for (let i = 0; i < 48; i++) {
+    const a = ((i % 24) / 24) * Math.PI * 2;
+    const far = i >= 24;
+    const radius = far ? 215 : 155;
+    hillTransform.position.set(Math.sin(a) * radius, -5, Math.cos(a) * radius);
+    hillTransform.scale.set(28 + rand() * 12, (far ? 14 : 10) + rand() * 9, 14 + rand() * 8);
+    hillTransform.rotation.y = a;
+    hillTransform.updateMatrix();
+    hills.setMatrixAt(i, hillTransform.matrix);
+    hills.setColorAt(i, new THREE.Color(far ? '#8dbbc7' : i % 2 ? '#75baa9' : '#82b6b6'));
   }
+  const hillHigh = hills.geometry;
+  const hillLow = new THREE.SphereGeometry(1, 8, 5);
+  hills.name = 'layered-horizon';
+  scene.add(hills);
   // A little bakery with a scalloped roof and striped canvas awning.
   const cafe = new THREE.Group();
   cafe.position.set(-10, terrainHeight(-10, 0), 0);
@@ -239,8 +219,8 @@ export function createWorld(scene) {
   }
   colliders.push({ x: -10, z: 0, r: 4.4 });
   for (let i = 0; i < 3; i++) {
-    const x = -16 + i * 5,
-      z = 12 + (i % 2) * 3,
+    const x = -20 + i * 6,
+      z = 13.5 + (i % 2) * 4,
       h = terrainHeight(x, z);
     cylinder(scene, '#d0a273', x, h + 0.7, z, 0.13, 0.18, 1.4);
     cylinder(scene, '#ffe2af', x, h + 1.4, z, 1.2, 1.2, 0.16, 24);
@@ -287,7 +267,7 @@ export function createWorld(scene) {
   const contactMaterial = new THREE.MeshBasicMaterial({
     color: '#475c55',
     transparent: true,
-    opacity: 0.1,
+    opacity: 0.17,
     depthWrite: false,
   });
   function contact(x, z, radius) {
@@ -318,7 +298,7 @@ export function createWorld(scene) {
     }
   }
   const windUniform = { value: 0 };
-  const foliageMaterials = ['#699574', '#85ac79', '#a3bb81', '#608b70'].map((color) => {
+  const foliageMaterials = ['#399776', '#63b986', '#a3cf88', '#438f83'].map((color) => {
     const mat = material(color, { roughness: 0.92 });
     mat.onBeforeCompile = (shader) => {
       shader.uniforms.windTime = windUniform;
@@ -426,31 +406,44 @@ export function createWorld(scene) {
   tree(38, 19, 0.9);
   tree(5, 28, 1.2);
   // Batched blossoms, leaves, and river pebbles.
-  const flowerGeo = new THREE.SphereGeometry(1, 5, 3),
-    flowerMat = material('#fff1ab');
-  const petals = new THREE.InstancedMesh(flowerGeo, flowerMat, 2800),
+  const flowerGeo = new THREE.CircleGeometry(1, 5);
+  flowerGeo.rotateX(-Math.PI / 2);
+  flowerGeo.attributes.position.setY(0, 0.2);
+  flowerGeo.computeVertexNormals();
+  const flowerMat = material('#ffffff');
+  const petals = new THREE.InstancedMesh(flowerGeo, flowerMat, 4200),
     stems = new THREE.InstancedMesh(
       new THREE.CylinderGeometry(0.035, 0.045, 0.6, 5),
       material('#5a9f69'),
-      560,
+      840,
     );
   const d = new THREE.Object3D();
   let f = 0;
-  for (let i = 0; i < 560; i++) {
-    const x = (rand() - 0.5) * 145,
-      z = (rand() - 0.5) * 145,
-      h = terrainHeight(x, z);
-    if (h < 1 || Math.hypot(x, z) > 76) continue;
+  const plantingRandom = random(2241);
+  const banks = [];
+  for (let i = 0; i < 2400 && banks.length < 110; i++) {
+    const x = (plantingRandom() - 0.5) * 125;
+    const z = (plantingRandom() - 0.5) * 125;
+    if (isMeadowPlantingSpot(x, z) && meadowPathDistance(x, z) < 7) banks.push([x, z]);
+  }
+  for (let i = 0; i < 840; i++) {
+    const bank = banks[i % banks.length];
+    const x = bank[0] + (plantingRandom() - 0.5) * 3.5;
+    const z = bank[1] + (plantingRandom() - 0.5) * 3.5;
+    const h = terrainHeight(x, z);
+    if (!isMeadowPlantingSpot(x, z, 2.05)) continue;
     d.position.set(x, h + 0.3, z);
     d.rotation.set(0, 0, 0);
     d.scale.set(1, 1, 1);
     d.updateMatrix();
     stems.setMatrixAt(f, d.matrix);
-    const color = new THREE.Color(i % 3 ? '#ffe5a2' : '#f18c88');
+    const color = new THREE.Color(
+      ['#fff1a1', '#ff8fba', '#a39aee', '#fbcff0', '#78d9eb'][Math.floor(i / 7) % 5],
+    );
     for (let j = 0; j < 5; j++) {
       const a = (j / 5) * Math.PI * 2;
       d.position.set(x + Math.cos(a) * 0.18, h + 0.63, z + Math.sin(a) * 0.18);
-      d.scale.set(0.16, 0.07, 0.16);
+      d.scale.set(0.18, 0.06, 0.14);
       d.updateMatrix();
       petals.setMatrixAt(f * 5 + j, d.matrix);
       petals.setColorAt(f * 5 + j, color);
@@ -477,17 +470,20 @@ export function createWorld(scene) {
     emissive: '#39684a',
     emissiveIntensity: 0.1,
   });
-  const ferns = new THREE.InstancedMesh(fernGeometry, fernMat, 420);
+  const ferns = new THREE.InstancedMesh(fernGeometry, fernMat, 840);
   let fernCount = 0;
-  for (let i = 0; i < 70; i++) {
-    const x = (rand() - 0.5) * 120,
-      z = (rand() - 0.5) * 120,
-      h = terrainHeight(x, z);
-    if (h < 1 || Math.hypot(x, z) > 75) continue;
+  for (let i = 0; i < 140; i++) {
+    const rootBank = i >= 110;
+    const a = i * 2.399;
+    const bank = banks[i % banks.length];
+    const x = rootBank ? -38 + Math.cos(a) * 11.5 : bank[0] + Math.sin(i) * 1.4;
+    const z = rootBank ? -54 + Math.sin(a) * 11.5 : bank[1] + Math.cos(i) * 1.4;
+    const h = terrainHeight(x, z);
+    if (!isMeadowPlantingSpot(x, z, 2.4)) continue;
     for (let k = 0; k < 6; k++) {
       d.position.set(x, h + 0.08, z);
       d.rotation.set(0.45 + rand() * 0.3, (k * Math.PI) / 3, 0);
-      d.scale.setScalar(0.8 + rand() * 0.75);
+      d.scale.setScalar(1.1 + rand() * 0.9);
       d.updateMatrix();
       ferns.setMatrixAt(fernCount++, d.matrix);
     }
@@ -558,24 +554,8 @@ export function createWorld(scene) {
       3,
     );
   for (let j = 0; j < 6; j++) ellipsoid(scene, '#91b68c', 40 + j * 2.1, 11.1, -38.7, 1.5, 0.5, 1.2);
-  const fallMat = new THREE.ShaderMaterial({
-    transparent: true,
-    side: THREE.DoubleSide,
-    depthWrite: false,
-    uniforms: { time: { value: 0 } },
-    vertexShader:
-      'uniform float time;varying vec2 uvv;void main(){uvv=uv;vec3 p=position;p.z+=sin(uv.x*15.+uv.y*12.-time*4.)*.12;gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}',
-    fragmentShader:
-      'uniform float time;varying vec2 uvv;void main(){float s=sin(uvv.x*95.+sin(uvv.y*19.+time*5.))*0.5+.5;float streak=pow(s,6.);float spray=pow(.5+.5*sin(uvv.y*77.+time*13.+uvv.x*18.),9.);float edge=smoothstep(0.,.08,uvv.x)*smoothstep(0.,.08,1.-uvv.x);gl_FragColor=vec4(mix(vec3(.43,.77,.79),vec3(.92,.98,.92),streak*.8+spray*.2),(.35+streak*.38+spray*.13)*edge);}',
-  });
-  const fall = new THREE.Mesh(new THREE.PlaneGeometry(7.8, 10, 24, 20), fallMat);
-  fall.position.set(45.5, 6, -33.8);
-  scene.add(fall);
-  for (let i = 0; i < 8; i++)
-    ellipsoid(scene, '#e1f7ec', 42 + i, 1.2, -33.7, 0.8, 0.26, 0.7, {
-      transparent: true,
-      opacity: 0.55,
-    });
+  const waterfall = createWaterfall(scene);
+  const fall = waterfall.mesh;
   for (let i = 0; i < 7; i++) {
     const x = 40 + (i % 2) * 2 + i * 0.6,
       z = -27 - i * 1.4,
@@ -600,25 +580,43 @@ export function createWorld(scene) {
     );
   }
   rock(scene, '#567078', 28, 8, -60, 8, 1.8, 5);
+  const prism = new THREE.CylinderGeometry(0.24, 0.28, 0.8, 6);
+  prism.translate(0, 0.4, 0);
+  const tip = new THREE.ConeGeometry(0.24, 0.36, 6);
+  tip.translate(0, 0.98, 0);
+  const crystalGeometry = mergeGeometries([prism, tip]);
+  prism.dispose();
+  tip.dispose();
+  const crystals = new THREE.InstancedMesh(
+    crystalGeometry,
+    material('#ffffff', {
+      emissive: '#35b7c0',
+      emissiveIntensity: 0.18,
+      roughness: 0.3,
+      metalness: 0.18,
+    }),
+    96,
+  );
   for (let i = 0; i < 24; i++) {
-    const x = 27 + Math.sin(i * 1.8) * 4,
-      z = -45 - i * 0.8,
-      h = terrainHeight(x, z);
-    const crystal = new THREE.Mesh(
-      new THREE.CylinderGeometry(0, 0.35 + (i % 3) * 0.18, 1.3 + (i % 4) * 0.65, 5),
-      material(i % 2 ? '#b6a1f5' : '#80e4da', {
-        emissive: i % 2 ? '#8b6ccc' : '#3bb8bb',
-        emissiveIntensity: 0.55,
-        roughness: 0.18,
-        metalness: 0.25,
-      }),
-    );
-    crystal.position.set(x, h + 0.6, z);
-    crystal.rotation.z = Math.sin(i) * 0.3;
-    scene.add(crystal);
+    const x = 27 + Math.sin(i * 1.8) * 4;
+    const z = -45 - i * 0.8;
+    const h = terrainHeight(x, z);
+    for (let j = 0; j < 4; j++) {
+      const a = j * 2.4 + i;
+      d.position.set(x + Math.cos(a) * (j ? 0.42 : 0), h, z + Math.sin(a) * (j ? 0.42 : 0));
+      d.rotation.set(Math.cos(a) * 0.18, a, Math.sin(a) * 0.26);
+      const size = j ? 0.55 + (j % 2) * 0.4 : 1.25 + (i % 3) * 0.38;
+      d.scale.set(size, size * 1.3, size);
+      d.updateMatrix();
+      crystals.setMatrixAt(i * 4 + j, d.matrix);
+      crystals.setColorAt(i * 4 + j, new THREE.Color(['#76e5db', '#b8a5ee', '#4fc6dc'][i % 3]));
+    }
   }
-  const glow = new THREE.PointLight('#8cbdd3', 4.5, 15);
-  glow.position.set(24, 5, -58);
+  crystals.name = 'grotto-crystal-clusters';
+  crystals.receiveShadow = true;
+  scene.add(crystals);
+  const glow = new THREE.PointLight('#54eadb', 13, 16);
+  glow.position.set(24, 4.5, -58);
   scene.add(glow);
   platforms.push({ x: 28, z: -56, y: 3, r: 2.3 });
   cylinder(scene, '#3d526b', 28, 2.6, -56, 2.3, 2.5, 0.8);
@@ -817,7 +815,7 @@ export function createWorld(scene) {
       ellipsoid(scene, '#e8847b', x, h + 2.75, z, 0.2, 0.22, 0.2);
     }
   }
-  const butterflyGeo = new THREE.PlaneGeometry(0.22, 0.32);
+  const butterflyGeo = new THREE.CircleGeometry(0.14, 8);
   const insects = [];
   const insectWings = new THREE.InstancedMesh(
     butterflyGeo,
@@ -830,7 +828,7 @@ export function createWorld(scene) {
     const g = new THREE.Group();
     const x = (rand() - 0.5) * 90,
       z = (rand() - 0.5) * 80;
-    g.position.set(x, terrainHeight(x, z) + 2, z);
+    g.position.set(x, Math.max(0.65, terrainHeight(x, z)) + 2, z);
     for (const s of [-1, 1]) {
       const w = new THREE.Mesh(
         butterflyGeo,
@@ -905,9 +903,9 @@ export function createWorld(scene) {
     const shaft = new THREE.Mesh(
       new THREE.ConeGeometry(1.2, 8, 10, 1, true),
       new THREE.MeshBasicMaterial({
-        color: i ? '#c8eee3' : '#ffe5b5',
+        color: i ? '#7fece6' : '#b8e4ff',
         transparent: true,
-        opacity: 0.035,
+        opacity: 0.065,
         side: THREE.DoubleSide,
         depthWrite: false,
         blending: THREE.AdditiveBlending,
@@ -919,12 +917,10 @@ export function createWorld(scene) {
     shafts.push(shaft);
   }
   const dynamicRoots = new Set([
-    sky,
     terrain,
     water.mesh,
     fall,
     lantern,
-    stage,
     confetti,
     ...animated.map((a) => a.obj),
     ...insects.map((a) => a.g),
@@ -1041,7 +1037,7 @@ export function createWorld(scene) {
     const merged = indexedBatch(geometries);
     if (merged) {
       const mesh = new THREE.Mesh(merged, mat);
-      mesh.castShadow = true;
+      mesh.castShadow = !mat.transparent;
       mesh.receiveShadow = true;
       mesh.name = 'static-scenery-tile';
       merged.computeBoundingSphere();
@@ -1079,8 +1075,17 @@ export function createWorld(scene) {
     grass,
     sun,
     water,
+    getDusk: () => dusk,
     update(dt, t, p, finale) {
       water.update(t, p);
+      dusk = festivalDusk(p, finale);
+      hemi.color.set('#e0edff').lerp(new THREE.Color('#b5a6ef'), dusk);
+      hemi.groundColor.set('#82958c').lerp(new THREE.Color('#624478'), dusk);
+      hemi.intensity = 1.15 - dusk * 0.35;
+      rim.color.set('#fff0e5').lerp(new THREE.Color('#ffb9dd'), dusk);
+      rim.intensity = 1.1 - dusk * 0.2;
+      skyClouds.material.color.set('#fff7ed').lerp(new THREE.Color('#d0b7e8'), dusk);
+
       for (const batch of sceneryLods) {
         batch.mesh.visible =
           sceneryQuality !== 'low' ||
@@ -1097,7 +1102,7 @@ export function createWorld(scene) {
       }
       atmosphereGeo.attributes.position.needsUpdate = true;
       grass.update(t, p);
-      fallMat.uniforms.time.value = t;
+      waterfall.update(t);
       animated.forEach((a) => {
         if (a.type === 'cloud') a.obj.position.y = a.base + Math.sin(t * 0.2 + a.phase) * 0.4;
         else {
@@ -1113,7 +1118,7 @@ export function createWorld(scene) {
       insects.forEach(({ g, x, z, phase }) => {
         g.position.x = x + Math.sin(t * 0.6 + phase) * 1.8;
         g.position.z = z + Math.cos(t * 0.5 + phase) * 1.5;
-        g.position.y = terrainHeight(x, z) + 2 + Math.sin(t + phase) * 0.4;
+        g.position.y = Math.max(0.65, terrainHeight(x, z)) + 2 + Math.sin(t + phase) * 0.4;
         g.children.forEach((w, i) => (w.rotation.y = Math.sin(t * 14 + phase) * (i ? 1 : -1)));
         g.updateMatrixWorld(true);
         g.children.forEach((wing, j) => insectWings.setMatrixAt(phase * 2 + j, wing.matrixWorld));
@@ -1122,7 +1127,8 @@ export function createWorld(scene) {
       lanternStar.rotation.y = t * 0.35;
       confetti.visible = finale;
       if (finale) {
-        lanternLight.intensity = 30;
+        lanternLight.intensity = 45;
+        lanternStar.material.emissiveIntensity = 0.65;
         lights.forEach((l) => (l.material.emissiveIntensity = 1.6));
         for (let i = 0; i < 600; i++) {
           confettiPos[i * 3 + 1] -= dt * (1 + (i % 3));
@@ -1135,6 +1141,7 @@ export function createWorld(scene) {
     setQuality(value) {
       const quality = value === true ? 'low' : value === false ? 'high' : value;
       sceneryQuality = quality;
+      hills.geometry = quality === 'low' ? hillLow : hillHigh;
       grass.setQuality(quality);
       sceneryLods.forEach(({ mesh, high, low }) => {
         mesh.geometry = quality === 'low' && low ? low : high;
@@ -1144,7 +1151,7 @@ export function createWorld(scene) {
       ferns.count = Math.floor(fernCount * (quality === 'low' ? 0.55 : 1));
       atmosphereGeo.setDrawRange(0, quality === 'low' ? 100 : 240);
       shafts.forEach((m) => {
-        m.visible = quality !== 'low';
+        m.visible = quality !== 'low' || m === shafts[1];
       });
       terrain.userData.setQuality(quality);
       water.setQuality?.(quality);

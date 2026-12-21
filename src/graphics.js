@@ -9,15 +9,15 @@ import { qualityProfile, AdaptiveQuality } from './quality.js';
 
 export function createGraphics(renderer, scene, camera, world, touch) {
   const controls = {
-    sun: 2.25,
-    exposure: 0.92,
+    sun: 2.0,
+    exposure: 0.96,
     bloom: 0.16,
-    fog: 0.0045,
+    fog: 0.0032,
     waves: 1,
     grass: 1,
     dof: 0.08,
   };
-  scene.fog = new THREE.FogExp2('#d5e2da', controls.fog);
+  scene.fog = new THREE.FogExp2('#a3d9e5', controls.fog);
   renderer.shadowMap.type = THREE.PCFShadowMap;
   renderer.info.autoReset = false;
   const target = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType });
@@ -32,7 +32,7 @@ export function createGraphics(renderer, scene, camera, world, touch) {
       tDiffuse: { value: null },
       time: { value: 0 },
       underwater: { value: 0 },
-      zone: { value: new THREE.Vector3(1.015, 1, 0.99) },
+      zone: { value: new THREE.Vector3(1, 1, 1) },
     },
     vertexShader:
       'varying vec2 vUv; void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
@@ -44,7 +44,7 @@ export function createGraphics(renderer, scene, camera, world, touch) {
         float lum=dot(c,vec3(.2126,.7152,.0722));
         c=mix(vec3(lum),c,1.08);
         c=max(vec3(0.),c*1.025-.008);
-        c*=mix(vec3(.97,1.01,1.025),vec3(1.035,1.008,.975),smoothstep(.08,1.2,lum))*zone;
+        c*=mix(vec3(.94,1.,1.04),vec3(1.01,1.01,1.),smoothstep(.08,1.2,lum))*zone;
         c=mix(c,c*vec3(.58,.94,1.03)+vec3(.015,.055,.065),underwater*.65);
         c*=1.-smoothstep(.15,.65,dot(edge,edge))*.15;
         float grain=fract(sin(dot(gl_FragCoord.xy+mod(time,100.),vec2(12.9898,78.233)))*43758.5453)-.5;
@@ -129,7 +129,7 @@ export function createGraphics(renderer, scene, camera, world, touch) {
       top: 24,
       bottom: -24,
       near: 1,
-      far: 130,
+      far: 180,
     });
     world.sun.shadow.camera.updateProjectionMatrix();
     world.sun.shadow.bias = -0.00015;
@@ -162,13 +162,17 @@ export function createGraphics(renderer, scene, camera, world, touch) {
     const pond = Math.max(0, 1 - Math.hypot(player.x - 22, player.z - 3) / 24);
     const summit = Math.max(0, 1 - Math.hypot(player.x + 38, player.z + 54) / 22);
     grade.uniforms.zone.value.set(
-      1.015 - 0.055 * grotto - 0.025 * pond + 0.025 * summit,
+      1 - 0.055 * grotto - 0.025 * pond + 0.015 * summit,
       1 + 0.015 * grotto - 0.015 * summit,
       0.99 + 0.04 * pond + 0.04 * grotto + 0.025 * summit,
     );
-    scene.fog.color.set(underwater ? '#399eaa' : '#d5e2da');
+    const dusk = world.getDusk();
+    scene.fog.color.set(underwater ? '#148f9b' : '#a3d9e5');
+    if (!underwater) scene.fog.color.lerp(new THREE.Color('#b18bbf'), dusk);
+    world.sun.intensity = controls.sun * (1 - dusk * 0.67);
+    world.sun.color.set('#fff0d8').lerp(new THREE.Color('#ffb4bf'), dusk);
     scene.fog.density = underwater ? 0.065 : controls.fog;
-    world.sun.position.set(player.x - 36, player.y + 42, player.z + 24);
+    world.sun.position.set(player.x - 36, player.y + 18, player.z - 64);
     world.sun.target.position.copy(player);
     bokeh.uniforms.focus.value = camera.position.distanceTo(
       player.clone().add(new THREE.Vector3(0, 1.4, 0)),
@@ -210,6 +214,7 @@ export function createGraphics(renderer, scene, camera, world, touch) {
       grass: world.grass.getState(),
       water: world.water?.getState() || {},
       underwater,
+      dusk: world.getDusk(),
       cameraY: camera.position.y,
       gpu,
       render: { ...renderer.info.render },

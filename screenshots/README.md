@@ -24,33 +24,35 @@ For `12-shake-dry.png`, Playwright holds movement from inside Milk Pond until no
 
 Visual review should check the white fur, long floppy ears, sky-blue eyes, pink cheeks and curly tail in meadow and shade; the title's airborne silhouette and readable introduction; droplets around Cinnamoroll; and both friends unobstructed by café furniture. `09-mobile-title.png` also keeps the hero between the introductory copy and Start button.
 
-## CINN-10 cinematic captures
+## CINN-10 second art-direction pass
 
-`npm run capture:cinematic` captures eleven production-engine views under `screenshots/cinematic/`: 1600×1000 title, café friends, pond glide, swimming, underwater camera, waterfall/stream, grotto, root wall, festival; then 390×844 touch-emulated title and play. Real interactions complete the quests. Existing 1440×900 and touch journey captures above are refreshed by `npm run test:e2e`.
+`npm run capture:cinematic` writes thirteen production-engine views under `screenshots/cinematic/`: 1600×1000 title, café friends, pond glide, surface swimming, underwater camera, waterfall/stream, grotto, root wall, festival; 390×844 touch-emulated title and play; then matching daylight pond views on Auto and Low. Auto waits through the adaptive-quality window; capture metadata records the effective tier. Real interactions still complete the quests, and the original thirteen E2E captures are refreshed separately.
 
-Three review iterations are retained locally in ignored `tmp-llm/cinn10/pass-1`, `pass-2`, and `pass-3`; original screenshots were copied to `tmp-llm/cinn10/original` before overwriting. Each pass was opened with the image viewer.
+The second pass replaces the gray monolith horizon with broad layered islands and a cyan sky with localized apricot sun glow. Lower directional light, a neutral front fill and cool shadows preserve white fur. Dense path-side flower/fern/grass banks keep the plaza and routes open. The pond has a distinct teal surface, submerged body pose and surface ripples; its underside has animated blue-green light, plants, pebbles, bubbles and caustics. Waterfall ribbons and spray replace regular white stripes, and the grotto uses faceted crystal clusters. The summit blends into lavender/rose dusk with glimmering lights and a cast arrangement facing the player.
 
-- Pass 1: identified pale midtones, overlapping café friends, opaque underwater surface, and a waterfall curtain hiding the hero.
-- Pass 2: reduced ambient light, deepened foliage/water, added feathery ferns, separated the café pair, and moved the waterfall camera in front of the curtain. Underwater transparency worked, but its camera cropped the head.
-- Pass 3: widened underwater framing, added bed clearance, reduced grotto glare, added cloud wisps, improved antialiasing, and expanded summit garlands/planting. Final review moved the grotto lamp away from the face and put the festival hero ahead of the group.
+Two intermediate contact sheets were reviewed before final capture. The first exposed a beige horizon, cyan fur, a head hidden behind the underwater ceiling, rectangular butterfly wings and excessive flower geometry. The second confirmed improved daylight and festival framing but still hid the underwater face. Corrections neutralized the fill, retuned sky colors and underside transmission, rounded and raised butterfly wings, simplified cupped petals and added a low-detail horizon. Final evidence is rendered by the same runtime on Auto, High and Low, with no screenshot-only shaders or composited scenery.
 
-The result remains stylized low-poly scenery, with higher-detail characters. Some distant clouds/peaks show facets; caustics and light shafts are approximations. No actual phone GPU was tested.
+### Geometry and render budget
 
-## Sustained performance evidence
+A deterministic whole-world geometry census compares the starting revision `1fdf992` with this pass. These are all allocated world meshes/triangles at each tier, before camera culling and shadow/reflection multiplicity; they are **not frame-time or FPS measurements**. Characters and compositor passes are outside this world-only census.
 
-Measured on 2026-12-21 with installed headless Chrome 159, ANGLE Metal Apple M1 Max, fresh profiles, normal RAF timestamps, eight seconds warmup and at least eight seconds sampling per scene. Original revision `3f5fb47` and the final production build were alternated per scene. Other applications remained running; these are shared-host observations. Touch emulation uses the Mac GPU, not phone hardware.
+| World budget | Starting revision | Second pass |
+| --- | ---: | ---: |
+| Mesh objects | 139 | 100 |
+| High triangles | 396,758 | 391,205 |
+| Low triangles | 132,607 | 131,859 |
+| Grass spatial tiles | 51 | 32 |
+| High grass blades | 7,044 | 7,525 |
+| Low grass blades | 3,251 | 3,479 |
 
-| Auto scene | Original FPS | Final FPS | Final mean / p95 frame time | Original / final mean triangles |
-| --- | ---: | ---: | ---: | ---: |
-| Desktop meadow | 12.3 | 13.0 | 77.0 / 133.4 ms | 494,304 / 138,638 |
-| Desktop pond | 12.3 | 12.8 | 78.2 / 133.4 ms | 457,460 / 122,763 |
-| Touch meadow | 12.0 | 13.0 | 76.8 / 133.4 ms | 438,800 / 125,634 |
-| Touch pond | 12.8 | 11.3 | 88.2 / 150.0 ms | 443,119 / 98,850 |
+The underwater habitat uses four draws and 3,360 triangles; the waterfall uses two draws and 822 triangles. They add no render passes. Petals use cupped five-triangle fans, static summit scenery joins the existing color batches, transparent ground decals no longer cast shadows, and grass has fewer spatial tiles. Shadow updates scheduled for the main view survive offscreen water captures, including capture failures. Renderer counters continue to reset once per complete frame, including water captures, shadows and compositor submissions. Shader sheets explicitly keep single-pass rendering; this was already the default for `ShaderMaterial` in the installed Three.js version and is not claimed as a new draw saving.
 
-**The 60 FPS desktop and 30 FPS mobile targets are not demonstrated by these measurements.** Auto resolved to low. Geometry work fell approximately 71–78%, but the FPS change was small and inconsistent, including a slower touch pond sample. Earlier runs varied substantially; they are retained, not substituted for these final samples. A separate blank animated HTML control also delivered **11.95 FPS** (p95 150 ms). The game RAF callback averaged **2.68 ms**, p95 7 ms; that measures JavaScript/submission wall time, not completed GPU work. The current frame-delivery limit is therefore not specific to this scene, but these controls do not prove either target on an unconstrained system.
+Capture and benchmark JSON writes create missing parents and accept a filename without a directory. The benchmark's device label no longer assumes a particular GPU; diagnostics report the actual renderer. No sustained benchmark was rerun for this pass. The first pass's shared-host measurements did not demonstrate 60 FPS desktop or 30 FPS mobile, and no new FPS claim is made here.
 
-Desktop viewport was 1440×900, touch viewport 390×844, DPR 1. Low internal buffers were 1224×765 and 331×717; high used the full viewport. The final all-tier run measured desktop 11.3–13.5 FPS and touch 11.9–14.8 FPS across auto/high/low. Counters include shadow, reflection/refraction and compositor draws, reset once per complete frame. High retains more geometry and water captures, so low-tier savings should not be generalized to high/ultra.
+### Verification and remaining limits
 
-`npm run format:check`, all **43 unit tests**, `npm run build`, unchanged `npm run test:e2e`, and `npm run test:cinematic` passed. Browser checks cover actual buffer/MSAA/shadow/reflection changes, all seven tuner controls, keyboard operation, low/high switching and underwater mode without console/page errors. The original E2E covers both viewports, real quest progression, saves, controls and offline reload. An exact fixture preserves all 137 original colliders.
+`npm run format:check`, **54 unit tests**, `npm run build`, `npm run test:e2e`, `npm run test:cinematic`, and `npm run capture:cinematic` pass. The original E2E assertions and quality standards are retained. Coverage includes the exact 137-collider fixture, connected platforms, the full real journey, save/continue, touch controls, offline reload, all seven G-tuner controls, quality buffers/shadows and underwater switching without browser errors. Added tests cover pose-only submersion/reset, ripple height, terrain-route planting, dusk blending, output-parent creation and shadow-state restoration.
 
-Production JavaScript is 707.43 kB, 190.11 kB gzip. Vite emits its existing large-chunk advisory. The complete local evidence, all-tier measurements, negative runs, Markdown report and self-contained HTML report are under ignored `tmp-llm/cinn10/`. Reproduce with the commands in the root README. Bunting remains static; shafts and caustics are stylized approximations. Actual mobile hardware remains untested.
+The result is still stylized geometry: tree crowns, hills and rocks remain visibly faceted, underwater transmission is an artistic approximation that favors seeing the swimmer, and the waterfall uses an animated sheet rather than simulated fluid volume. The warm sky rays are subtle procedural shading, not volumetric scattering. Actual phone hardware and mobile Safari remain untested. Vite retains its existing large-chunk advisory.
+
+Local intermediate captures, contact sheets, a Markdown/HTML report, geometry census and test logs are in ignored `tmp-llm/cinn10/second-pass/`. They are not included in the commit. All final gameplay PNGs are committed with the implementation.

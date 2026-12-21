@@ -7,7 +7,7 @@ function makeRenderer(throws = false) {
   const previous = { name: 'main-target' };
   return {
     target: previous,
-    shadowMap: { autoUpdate: true },
+    shadowMap: { autoUpdate: true, needsUpdate: false },
     xr: { enabled: false },
     calls: [],
     getRenderTarget() {
@@ -20,7 +20,12 @@ function makeRenderer(throws = false) {
       return out.set(1440, 900);
     },
     render(scene, camera) {
-      this.calls.push({ target: this.target, camera });
+      this.calls.push({
+        target: this.target,
+        camera,
+        shadowNeedsUpdate: this.shadowMap.needsUpdate,
+      });
+      this.shadowMap.needsUpdate = false;
       assert.equal(
         scene.getObjectByName('cinematic-water').visible,
         false,
@@ -132,5 +137,65 @@ test('refraction capture uses the current camera transform after movement', () =
   water.update(1);
   water.render(renderer, scene, camera);
   assert.deepEqual(water.mesh.material.uniforms.refractionMatrix.value.elements, expected.elements);
+  water.dispose();
+});
+
+test('pond habitat stays submerged with instanced geometry and a bounded draw budget', () => {
+  const scene = new THREE.Scene();
+  const water = createWater(scene);
+  const habitat = scene.getObjectByName('pond-habitat');
+  assert.ok(habitat, 'pond has a real underwater habitat');
+  let draws = 0;
+  let triangles = 0;
+  habitat.traverse((object) => {
+    if (!object.isMesh && !object.isPoints) return;
+    draws++;
+    const positions = object.geometry.attributes.position;
+    assert.ok([...positions.array].every(Number.isFinite));
+    if (object.isMesh)
+      triangles += ((object.geometry.index?.count ?? positions.count) / 3) * (object.count ?? 1);
+  });
+  assert.ok(draws <= 4, `${draws} habitat draws`);
+  assert.ok(triangles < 4000, `${triangles} habitat triangles`);
+  const plants = habitat.getObjectByName('pond-plant-clusters');
+  const matrix = new THREE.Matrix4();
+  for (let i = 0; i < plants.count; i++) {
+    plants.getMatrixAt(i, matrix);
+    assert.ok(matrix.elements[13] < 0.3, 'plants are anchored to submerged ground');
+  }
+  water.dispose();
+  assert.equal(scene.getObjectByName('pond-habitat'), undefined);
+});
+
+test('water captures preserve scheduled shadow updates on success and failure', () => {
+  for (const pending of [false, true]) {
+    for (const throws of [false, true]) {
+      const scene = new THREE.Scene();
+      const water = createWater(scene);
+      const renderer = makeRenderer(throws);
+      renderer.shadowMap.needsUpdate = pending;
+      const camera = new THREE.PerspectiveCamera(50, 1.6, 0.1, 500);
+      camera.position.set(22, 5, 15);
+      camera.lookAt(22, 0.65, 3);
+      water.update(1);
+      if (throws) assert.throws(() => water.render(renderer, scene, camera), /capture failed/);
+      else water.render(renderer, scene, camera);
+      assert.ok(
+        renderer.calls.every((call) => call.shadowNeedsUpdate === false),
+        'offscreen views do not consume or duplicate scheduled shadow rendering',
+      );
+      assert.equal(
+        renderer.shadowMap.needsUpdate,
+        pending,
+        'main view keeps its original shadow schedule',
+      );
+      water.dispose();
+    }
+  }
+});
+
+test('the transparent two-sided water sheet renders in a single pass', () => {
+  const water = createWater(new THREE.Scene());
+  assert.equal(water.mesh.material.forceSinglePass, true);
   water.dispose();
 });

@@ -343,9 +343,9 @@ $('#free-roam').onclick = () => {
 };
 function gatherFriends() {
   friends.forEach((f, i) => {
-    const a = 0.5 + i * 0.65;
-    f.position.set(-38 + Math.cos(a) * 4, 18, -54 + Math.sin(a) * 4);
-    f.rotation.y = Math.atan2(-38 - f.position.x, -54 - f.position.z);
+    const a = Math.PI + 0.15 + (i * (Math.PI - 0.3)) / 4;
+    f.position.set(-38 + Math.cos(a) * 5.5, 18, -54 + Math.sin(a) * 4.3);
+    f.rotation.y = Math.atan2(-38 - f.position.x, -47 - f.position.z);
   });
 }
 function groundAt(p, previousY) {
@@ -507,13 +507,13 @@ function frame(now) {
   }
   particleGeo.attributes.position.needsUpdate = true;
   world.update(dt, elapsed, pip.root.position, state.finale);
-  atmosphere.update(elapsed);
+  atmosphere.update(elapsed, world.getDusk());
   stream.update(elapsed);
   if (playing) trails.update(dt, elapsed, player);
   const underwater = playing && player.swimming && swimCamera;
   if (underwater) {
     camera.position.copy(underwaterPosition(player, follow.yaw, camera.aspect, elapsed));
-    camera.lookAt(player.x, 1.55, player.z);
+    camera.lookAt(player.x, 0.95, player.z);
   }
   graphics.render(dt, elapsed, pip.root.position, raw, underwater);
 }

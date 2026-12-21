@@ -292,11 +292,13 @@ export function createCinnamoroll() {
       body.scale.x = 1 + land * 0.35;
       body.scale.z = 1 + land * 0.2;
       const wind = Math.sin(t * 1.3) * 0.65 + Math.sin(t * 2.1) * 0.35;
-      body.position.y = mode.gliding
-        ? 0.12 + Math.sin(t * 3.2) * 0.05
-        : moving
-          ? Math.abs(Math.sin(cycle)) * 0.1
-          : Math.sin(t * 2) * 0.035;
+      body.position.y = mode.swimming
+        ? -1.05 + Math.sin(t * 3.2) * 0.055
+        : mode.gliding
+          ? 0.12 + Math.sin(t * 3.2) * 0.05
+          : moving
+            ? Math.abs(Math.sin(cycle)) * 0.1
+            : Math.sin(t * 2) * 0.035;
       body.rotation.x = mode.airborne ? -0.16 : 0;
       body.rotation.z = mode.drying
         ? Math.sin(t * 45) * 0.14
@@ -340,7 +342,7 @@ export function createCinnamoroll() {
         e.rotation.x = mode.gliding ? -0.12 + Math.sin(t * 8 + i) * 0.08 : 0.06 + wind * 0.025;
       });
       glider.visible = !!mode.gliding;
-      shadow.visible = !mode.airborne;
+      shadow.visible = !mode.airborne && !mode.swimming && !mode.gliding;
       glider.rotation.z = Math.sin(t * 3) * 0.045;
       glider.position.y = 1.98 + body.position.y;
     },

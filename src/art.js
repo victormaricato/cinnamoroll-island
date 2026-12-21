@@ -109,9 +109,13 @@ export function cloud(parent, x, y, z, s = 1) {
     const puff = new THREE.SphereGeometry(1, 8, 5);
     for (let i = 0; i < 7; i++) {
       const transform = new THREE.Matrix4().compose(
-        new THREE.Vector3((i - 3) * 0.8, Math.sin(i * 2) * 0.2, Math.cos(i * 3) * 0.35),
+        new THREE.Vector3(
+          (i - 3) * 0.8,
+          Math.sin(i * 2) * 0.15 + (i > 1 && i < 5 ? 0.3 : 0),
+          Math.cos(i * 3) * 0.35,
+        ),
         new THREE.Quaternion(),
-        new THREE.Vector3(1, 0.6 + (i % 3) * 0.18, 0.9),
+        new THREE.Vector3(1, 0.7 + (i % 3) * 0.22, 0.95),
       );
       pieces.push(puff.clone().applyMatrix4(transform));
     }

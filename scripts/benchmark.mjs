@@ -1,5 +1,5 @@
 import { chromium } from 'playwright';
-import fs from 'node:fs';
+import { writeJsonOutput } from './output.mjs';
 const base = process.env.GAME_URL || 'http://127.0.0.1:4176/?debug=1';
 const output = process.env.BENCHMARK_OUTPUT || 'tmp-llm/cinn10/benchmark.json';
 const browser = await chromium.launch({ channel: 'chrome', headless: true });
@@ -62,7 +62,7 @@ try {
           process.env.QUICK ? 4000 : 8000,
         );
         const row = {
-          device: touch ? 'Chrome touch emulation (M1 Max GPU)' : 'Chrome desktop',
+          device: touch ? 'Chrome touch emulation' : 'Chrome desktop',
           viewport: touch ? '390x844' : '1440x900',
           requested,
           zone,
@@ -70,8 +70,7 @@ try {
         };
         results.push(row);
         console.log(JSON.stringify(row));
-        fs.mkdirSync(output.split('/').slice(0, -1).join('/'), { recursive: true });
-        fs.writeFileSync(output, JSON.stringify(results, null, 2));
+        writeJsonOutput(output, results);
       }
     }
     await context.close();
