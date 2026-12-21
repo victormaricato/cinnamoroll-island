@@ -107,6 +107,7 @@ const particles = new THREE.Points(
   particleGeo,
   new THREE.PointsMaterial({ color: '#e9fff3', size: 0.13, transparent: true, opacity: 0.8 }),
 );
+particles.frustumCulled = false;
 scene.add(particles);
 let particleIndex = 0;
 function burst(x, y, z, n = 18) {
@@ -460,10 +461,10 @@ function frame(now) {
   else {
     const mobile = innerWidth < 600;
     const landscape = innerWidth / innerHeight > 1.9;
-    pip.root.position.set(8, 7 + Math.sin(elapsed * 0.7) * 0.13, 15);
-    pip.root.scale.setScalar(mobile ? 1.75 : landscape ? 1.65 : 2.2);
+    pip.root.position.set(8, 7.95 + Math.sin(elapsed * 0.7) * 0.13, 15);
+    pip.root.scale.setScalar(mobile ? 1.55 : landscape ? 1.65 : 2.2);
     pip.root.rotation.y = 0.12 + Math.sin(elapsed * 0.35) * 0.1;
-    pip.update(elapsed, dt, { grounded: true });
+    pip.update(elapsed, dt, { grounded: false, airborne: true });
     titleCloud.position.y = 6.8 + Math.sin(elapsed * 0.7) * 0.13;
     if (mobile) {
       camera.position.set(8, 12.5, 35);
@@ -517,7 +518,55 @@ const debug =
   new URLSearchParams(location.search).get('debug') === '1' &&
   ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
 if (debug) {
+  function screenBounds(object) {
+    const box = new THREE.Box3(),
+      point = new THREE.Vector3();
+    object.updateWorldMatrix(true, true);
+    object.traverse((mesh) => {
+      if (!mesh.isMesh || !mesh.visible) return;
+      const positions = mesh.geometry.attributes.position;
+      for (let i = 0; i < positions.count; i++)
+        box.expandByPoint(
+          point.fromBufferAttribute(positions, i).applyMatrix4(mesh.matrixWorld).project(camera),
+        );
+    });
+    return {
+      left: ((box.min.x + 1) * innerWidth) / 2,
+      right: ((box.max.x + 1) * innerWidth) / 2,
+      top: ((1 - box.max.y) * innerHeight) / 2,
+      bottom: ((1 - box.min.y) * innerHeight) / 2,
+    };
+  }
   window.__game = {
+    getPresentation() {
+      const frustum = new THREE.Frustum().setFromProjectionMatrix(
+        new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse),
+      );
+      const ray = new THREE.Raycaster(),
+        point = new THREE.Vector3();
+      return {
+        pip: screenBounds(pip.body),
+        bramble: screenBounds(friends[0]),
+        bodyPitch: pip.body.rotation.x,
+        heading: pip.root.rotation.y,
+        cameraYaw: follow.yaw,
+        glider: pip.glider.visible,
+        drying: dryTimer > 0,
+        shakeAngle: pip.body.rotation.z,
+        droplets:
+          !particles.frustumCulled || frustum.intersectsObject(particles)
+            ? particleLife.filter((life, i) => {
+                if (life <= 0 || !frustum.containsPoint(point.fromArray(particlePos, i * 3)))
+                  return false;
+                ray.ray.origin.copy(camera.position);
+                ray.ray.direction.subVectors(point, camera.position);
+                ray.far = ray.ray.direction.length();
+                ray.ray.direction.normalize();
+                return ray.intersectObject(pip.body, true).length === 0;
+              }).length
+            : 0,
+      };
+    },
     getState: () =>
       structuredClone({
         ...state,
@@ -549,10 +598,14 @@ if (debug) {
       if (kind === 'root') return { x: -29, y: 2, z: -48 };
       return checkpoint();
     },
-    setView(yaw, pitch = 0.42, distance = 10.5) {
+    face(yaw) {
+      pip.root.rotation.y = yaw;
+    },
+    setView(yaw, pitch = 0.32, distance = 9, offset = { x: 0, y: 0, z: 0 }) {
       follow.yaw = yaw;
       follow.pitch = pitch;
       follow.distance = distance;
+      follow.offset.set(offset.x, offset.y, offset.z);
       follow.snap();
     },
     pixels() {

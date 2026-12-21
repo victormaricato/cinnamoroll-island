@@ -97,6 +97,22 @@ test('Pip and five distinct friends animate with finite transforms', () => {
   for (let i = 0; i < 5; i++) assert.ok(createFriend(i).children.length > 10);
 });
 
+test('airborne presentation lifts Pip into a pose and resets cleanly for play', () => {
+  const pip = createPip();
+  pip.update(1, 0.016, { grounded: false, airborne: true });
+  const body = pip.root.children[0];
+  assert.ok(body.rotation.x < -0.1, 'airborne body leans into the breeze');
+  assert.equal(pip.glider.visible, false, 'title pose does not open the gameplay glider');
+  const airborneRotations = body.children.map((c) => c.rotation.clone());
+  pip.update(1, 0.016, { grounded: true });
+  assert.equal(body.rotation.x, 0, 'idle resets the airborne lean');
+  assert.ok(
+    body.children.filter((c, i) => Math.abs(c.rotation.x - airborneRotations[i].x) > 0.3).length >=
+      4,
+    'arms and feet have distinct airborne poses',
+  );
+});
+
 test('grass uses tapered low-cost blades with a grounded base', async () => {
   const { createGrass } = await import('../src/grass.js');
   const scene = new THREE.Scene();

@@ -2,6 +2,19 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { PNG } from 'pngjs';
+import { QUESTS } from '../src/quests.js';
+test('introduction names the Star Festival lantern and its five lost Sugar Stars', () => {
+  const title = fs.readFileSync('index.html', 'utf8').match(/class="tagline">([\s\S]*?)<\/p>/)[1];
+  assert.match(
+    title.replace(/<br\s*\/>/g, ''),
+    /Sugar Stars\.\s+Help Pip/,
+    'mobile keeps sentence spacing',
+  );
+  for (const text of [title, QUESTS[0].lines[0]]) {
+    assert.match(text, /Star Festival lantern/);
+    assert.match(text, /lost its five Sugar Stars/);
+  }
+});
 test('all original illustrated icons have the required dimensions and opaque artwork', () => {
   for (const size of [180, 512, 1024]) {
     const image = PNG.sync.read(fs.readFileSync(`public/icons/icon-${size}.png`));

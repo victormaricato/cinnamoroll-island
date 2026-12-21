@@ -74,7 +74,7 @@ npm run test:e2e
 
 The E2E script starts the **production preview on `127.0.0.1:4173`**, launches installed Google Chrome with Playwright's `channel: 'chrome'` in a fresh ephemeral headless context, and closes the browser and preview in `finally`. Chrome must already be installed; no browser download or personal browser profile is used.
 
-It covers desktop 1440×900 and touch mobile 390×844: real Start, movement, jump/flutter, dialogue advancement, unlocked airborne gliding, swimming, five genuine collection triggers, visible finale, save/continue, touch joystick/buttons, landscape layout, offline reload, nonblank canvas pixels, and no console/page errors or remote requests. It writes the ten requested PNGs to `screenshots/`.
+It covers desktop 1440×900 and touch mobile 390×844: real Start, movement, jump/flutter, dialogue advancement, unlocked airborne gliding, swimming, five genuine collection triggers, visible finale, save/continue, touch joystick/buttons, landscape layout, offline reload, nonblank canvas pixels, and no console/page errors or remote requests. It also checks the airborne title and mobile clearance, front three-quarter detail, a real pond-exit shake with visible droplets, and clear café framing for Pip and Bramble. It writes thirteen PNGs to `screenshots/`; see [capture details](screenshots/README.md).
 
 To inspect locally, `?debug=1` on a loopback host exposes:
 
@@ -84,15 +84,18 @@ window.__game.teleport(window.__game.waypoint('npc', 0));
 window.__game.teleport(window.__game.waypoint('star', 0));
 window.__game.waypoint('pond'); // also updraft, root, lantern
 window.__game.setView(0.5, 0.35, 12);
+window.__game.setView(0, 0.2, 9, { x: 1.5, y: 0, z: -0.75 }); // optional focus offset
+window.__game.face(0.1); // visual heading only
+window.__game.getPresentation(); // projected bounds, pose and visible particle count
 ```
 
 Teleporting moves Pip; it does not complete quests or inject progress. The tests still use real interaction input. The debug API is absent without the explicit loopback flag.
 
 ## Validation and limitations
 
-- Unit tests were first run RED before implementation, then passed. Current suite: **12 passing tests** covering quest/save/movement behavior, analog speed, progression rejection, geometry construction, summit platform connectivity, animations, icons, and manifest paths.
+- Unit tests were first run RED before implementation, then passed. Current suite: **16 tests** covering quest/save/movement behavior, analog speed, progression rejection, geometry construction, summit platform connectivity, animations, icons, manifest paths, the festival introduction, airborne pose reset and camera framing/clearance.
 - **Production build passes.** Preview successfully starts and responds on localhost under the E2E runner.
-- Headless Chrome passed the desktop journey, touch controls, offline launch and ten screenshot checks. E2E uses debug waypoints to visit the actual quest triggers rather than manually walking between them.
+- Headless Chrome E2E checks the desktop journey, touch controls, offline launch and thirteen screenshots. It uses debug waypoints to visit actual quest triggers; the shake capture uses real movement to leave the pond.
 - The illustrated app icon was generated and visually inspected. No game screenshots are fabricated.
 - The 60 fps desktop / 30+ fps mobile goals need real hardware measurement. Static art is batched by material, grass and blossoms are instanced, DPR is capped at 2 desktop / 1.5 touch, and automatic quality reduces grass and disables shadows under load. Water uses stylized procedural highlights, not expensive scene reflection rendering. Collision and camera obstacles use simplified proxies rather than mesh physics.
 - Touch Chrome emulation is not a substitute for testing on an actual iPhone Safari device. Audio starts only after a gesture and tolerates unavailable WebAudio.

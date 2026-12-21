@@ -20,8 +20,8 @@ async function waitServer() {
   }
   throw Error('Production preview did not start on localhost:4173.');
 }
-async function capture(page, name) {
-  await page.waitForTimeout(350);
+async function capture(page, name, settle = 350) {
+  if (settle) await page.waitForTimeout(settle);
   await page.screenshot({ path: `screenshots/${name}.png`, animations: 'disabled' });
   const canvas = await page.locator('#world').screenshot();
   const png = PNG.sync.read(canvas);
@@ -52,6 +52,30 @@ function monitor(page) {
   });
 }
 const state = (p) => p.evaluate(() => window.__game.getState());
+const presentation = (p) => p.evaluate(() => window.__game.getPresentation());
+function clearCharacter(bounds, width, height) {
+  assert.ok(bounds.left > 20 && bounds.right < width - 20, 'character clears screen edges');
+  assert.ok(
+    bounds.top > 150 && bounds.bottom < height - 160,
+    `character clears the HUD: ${JSON.stringify(bounds)}`,
+  );
+  assert.ok(bounds.bottom - bounds.top > 180, 'character detail is large enough to read');
+}
+async function titlePose(page, mobile = false) {
+  await page.waitForFunction(() => window.__game.getPresentation().bodyPitch < -0.1);
+  const view = await presentation(page);
+  assert.ok(view.bodyPitch < -0.1, 'title uses the airborne pose');
+  assert.equal(view.glider, false, 'title leaves the original gameplay glider folded');
+  assert.match(await page.locator('.tagline').textContent(), /lost its five Sugar Stars/);
+  assert.match(await page.locator('.tagline').innerText(), /Sugar Stars\.\s+Help Pip/);
+  if (mobile) {
+    const copy = await page.locator('.tagline').boundingBox();
+    const start = await page.locator('#start').boundingBox();
+    assert.ok(view.pip.top > copy.y + copy.height + 12, 'hero clears mobile introduction');
+    assert.ok(view.pip.bottom < start.y - 12, 'hero clears mobile start button');
+    assert.ok(view.pip.left > 12 && view.pip.right < 378, 'mobile silhouette fits');
+  }
+}
 async function waypoint(page, kind, index = 0) {
   await page.evaluate(
     ({ kind, index }) => window.__game.teleport(window.__game.waypoint(kind, index)),
@@ -110,10 +134,12 @@ try {
     deviceScaleFactor: 1,
   });
   const page = await context.newPage();
+  await page.clock.install();
   monitor(page);
   await page.goto(base + '/?debug=1');
   await page.waitForFunction(() => window.__game);
   await page.waitForTimeout(600);
+  await titlePose(page);
   await capture(page, '01-title');
   assert.equal(await page.locator('#start').isVisible(), true);
   await page.locator('#start').click();
@@ -138,11 +164,37 @@ try {
   assert.ok((await state(page)).player.y > after.y + 0.3, 'Space jumps');
   await page.keyboard.press('Space');
   assert.equal((await state(page)).player.fluttered, true, 'second jump flutters');
+  await page.keyboard.press('Escape');
+  await page.locator('#quality').selectOption('high');
+  await page.locator('#resume').click();
+  await waypoint(page, 'start');
+  await page.evaluate(() => {
+    window.__game.face(0);
+    window.__game.setView(0.55, 0.18, 7.2);
+  });
+  await capture(page, '11-pip-closeup');
+  const closeup = await presentation(page);
+  clearCharacter(closeup.pip, 1440, 900);
+  assert.ok(closeup.pip.bottom - closeup.pip.top > 350, 'close-up shows facial detail');
+  assert.ok(Math.abs(closeup.cameraYaw - closeup.heading - 0.55) < 0.01, 'front three-quarter');
+  await page.evaluate(() => window.__game.setView(0, 0.32, 9));
   await waypoint(page, 'npc', 0);
   await page.keyboard.press('KeyE');
   await page.waitForTimeout(700);
   await capture(page, '02-meadow');
   await closeDialogue(page);
+  await page.evaluate(() => {
+    const p = window.__game.waypoint('npc', 0);
+    window.__game.teleport(p.x - 5.2, p.y, p.z - 0.2);
+    window.__game.face(-0.3);
+    window.__game.setView(-0.4, 0.23, 8.8, { x: 1.75, y: 0, z: -0.75 });
+  });
+  await capture(page, '13-friends-bramble');
+  const friends = await presentation(page);
+  clearCharacter(friends.pip, 1440, 900);
+  clearCharacter(friends.bramble, 1440, 900);
+  assert.ok(friends.pip.right < friends.bramble.left, 'Pip does not obscure Bramble');
+  await page.evaluate(() => window.__game.setView(0, 0.32, 9));
   await gather(page, 0);
   await introduce(page, 1);
   assert.equal((await state(page)).glide, true);
@@ -158,6 +210,46 @@ try {
   await waypoint(page, 'pond');
   await page.waitForFunction(() => window.__game.getState().player.swimming);
   await capture(page, '04-pond');
+  // Advance real input and animation on Playwright's clock, then hold the captured frame.
+  await page.clock.pauseAt(await page.evaluate(() => Date.now() + 100));
+  await page.evaluate(() => window.__game.setView(Math.PI / 2, 0.18, 7));
+  await page.keyboard.down('KeyS');
+  for (let i = 0; i < 100 && (await state(page)).player.swimming; i++) await page.clock.runFor(100);
+  await page.clock.runFor(220);
+  await page.keyboard.up('KeyS');
+  assert.equal((await state(page)).player.swimming, false, 'real movement exits the pond');
+  await page.evaluate(() => {
+    const view = window.__game.getPresentation();
+    window.__game.setView(view.heading + 1.1, 0.32, 7.6);
+  });
+  await page.clock.runFor(32);
+  const shakeBefore = await presentation(page);
+  assert.equal(shakeBefore.drying, true, 'pond exit starts the shake');
+  let shake = shakeBefore;
+  let mostDroplets = shake.droplets;
+  for (let i = 0; i < 26; i++) {
+    await page.clock.runFor(16);
+    shake = await presentation(page);
+    mostDroplets = Math.max(mostDroplets, shake.droplets);
+    if (
+      shake.droplets > 10 &&
+      Math.abs(shake.shakeAngle) > 0.09 &&
+      Math.abs(shake.shakeAngle - shakeBefore.shakeAngle) > 0.01
+    )
+      break;
+  }
+  await capture(page, '12-shake-dry', 0);
+  assert.equal(shake.drying, true);
+  assert.ok(Math.abs(shake.shakeAngle - shakeBefore.shakeAngle) > 0.01, 'shake is animated');
+  assert.ok(
+    shake.droplets > 10,
+    `visible droplets outside Pip accompany the shake: ${shake.droplets}, peak ${mostDroplets}`,
+  );
+  clearCharacter(shake.pip, 1440, 900);
+  assert.equal((await presentation(page)).drying, true, 'capture occurs during the shake');
+  await page.clock.runFor(1000);
+  assert.equal((await presentation(page)).drying, false, 'shake finishes normally');
+  await page.clock.resume();
   await gather(page, 1);
   await introduce(page, 2);
   await waypoint(page, 'star', 2);
@@ -167,7 +259,10 @@ try {
   assert.equal((await state(page)).stars[2], true);
   await introduce(page, 3);
   await waypoint(page, 'star', 3);
-  await page.evaluate(() => window.__game.setView(0.1, 0.25, 10));
+  await page.evaluate(() => {
+    window.__game.face(0);
+    window.__game.setView(0.45, 0.25, 10);
+  });
   await capture(page, '06-grotto');
   await page.keyboard.press('KeyE');
   assert.equal((await state(page)).stars[3], true);
@@ -205,6 +300,7 @@ try {
   monitor(phone);
   await phone.goto(base + '/?debug=1');
   await phone.waitForFunction(() => window.__game);
+  await titlePose(phone, true);
   await capture(phone, '09-mobile-title');
   await phone.locator('#start').tap();
   assert.equal(await phone.locator('#touch-controls').isVisible(), true);
@@ -284,7 +380,7 @@ try {
   assert.deepEqual(errors, [], 'no console or page errors');
   assert.deepEqual(requests, [], 'no remote runtime requests');
   console.log(
-    'PASS: desktop journey, five real quest triggers, actual glide, finale, save/continue, mobile controls, offline shell, and 10 nonblank screenshots.',
+    'PASS: desktop journey, five real quest triggers, actual glide, finale, save/continue, mobile controls, offline shell, airborne title, front three-quarter close-up, animated pond-exit shake with droplets, clear café friends, and 13 nonblank screenshots.',
   );
 } catch (error) {
   console.error(error);

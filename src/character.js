@@ -188,6 +188,7 @@ export function createPip() {
     wasGround = true;
   return {
     root,
+    body,
     head,
     glider,
     update(t, dt, mode = {}) {
@@ -200,6 +201,7 @@ export function createPip() {
       body.scale.y = 1 + Math.sin(t * 2.5) * 0.018 - land * 0.6;
       body.scale.x = 1 + land * 0.35;
       body.position.y = moving ? Math.abs(Math.sin(cycle)) * 0.1 : Math.sin(t * 2) * 0.035;
+      body.rotation.x = mode.airborne ? -0.16 : 0;
       body.rotation.z = mode.drying ? Math.sin(t * 45) * 0.14 : Math.sin(t * 2) * 0.025;
       head.rotation.y = Math.sin(t * 0.8) * 0.08;
       head.rotation.x = mode.talking ? Math.sin(t * 7) * 0.08 : Math.sin(t * 1.4) * 0.025;
@@ -208,17 +210,27 @@ export function createPip() {
       arms.forEach((a, i) => {
         a.rotation.x = mode.gliding
           ? -1.9
-          : moving
-            ? Math.sin(cycle + i * Math.PI) * 0.6
-            : Math.sin(t * 2 + i) * 0.08;
-        a.rotation.z = mode.gliding ? (i ? -0.4 : 0.4) : 0;
+          : mode.airborne
+            ? -0.65
+            : moving
+              ? Math.sin(cycle + i * Math.PI) * 0.6
+              : Math.sin(t * 2 + i) * 0.08;
+        a.rotation.z = mode.gliding ? (i ? -0.4 : 0.4) : mode.airborne ? (i ? 1 : -1) : 0;
       });
-      legs.forEach((l, i) => (l.rotation.x = moving ? Math.sin(cycle + i * Math.PI) * 0.45 : 0));
+      legs.forEach(
+        (l, i) =>
+          (l.rotation.x = mode.airborne
+            ? -0.55
+            : moving
+              ? Math.sin(cycle + i * Math.PI) * 0.45
+              : 0),
+      );
       tail.rotation.z = Math.sin(t * 2.8) * 0.15;
       tail.rotation.x = mode.gliding ? -0.6 : Math.sin(t * 2) * 0.09;
       ribbon.rotation.y = Math.sin(t * 5) * 0.2;
       ears.forEach((e, i) => (e.rotation.z = (i ? -0.23 : 0.23) + Math.sin(t * 2.7 + i) * 0.07));
       glider.visible = !!mode.gliding;
+      shadow.visible = !mode.airborne;
       glider.rotation.z = Math.sin(t * 3) * 0.045;
     },
   };

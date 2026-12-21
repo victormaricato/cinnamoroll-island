@@ -11,7 +11,7 @@ export const QUESTS = [
     npc: [-9, 0, 7],
     star: [-22, 0, -12],
     lines: [
-      'Oh, Pip! The festival lantern has lost its five Sugar Stars.',
+      'Oh, Pip! The Star Festival lantern lost its five Sugar Stars.',
       'One landed in my garden maze. Follow the golden garden path. I’ll keep a bun warm for you.',
     ],
   },

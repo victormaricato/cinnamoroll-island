@@ -1,0 +1,39 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import * as THREE from 'three';
+import { FollowCamera } from '../src/camera.js';
+import { terrainHeight } from '../src/terrain.js';
+
+test('default follow framing gives Pip readable detail while retaining headroom', () => {
+  const camera = new THREE.PerspectiveCamera(48, 1440 / 900, 0.1, 650);
+  const follow = new FollowCamera(camera);
+  const p = { x: 0, y: terrainHeight(0, 16), z: 16 };
+  follow.update(1 / 60, p, null, []);
+  camera.updateMatrixWorld();
+  const feet = new THREE.Vector3(p.x, p.y, p.z).project(camera);
+  const ears = new THREE.Vector3(p.x, p.y + 3.2, p.z).project(camera);
+  assert.ok((ears.y - feet.y) / 2 > 0.36, 'Pip fills at least 36% of viewport height');
+  assert.ok(ears.y < 0.8 && feet.y > -0.8, 'full silhouette has breathing room');
+});
+
+test('close framing supports a group midpoint and retains terrain and obstacle clearance', () => {
+  const camera = new THREE.PerspectiveCamera(48, 1.6, 0.1, 650);
+  const follow = new FollowCamera(camera);
+  const p = { x: 0, y: terrainHeight(0, 16), z: 16 };
+  follow.offset.set(-1, 0.15, -0.6);
+  follow.zoom(-100);
+  assert.ok(follow.distance >= 4 && follow.distance <= 4.5, 'close detail without clipping');
+  follow.update(1 / 60, p, null, []);
+  assert.equal(follow.target.x, -1);
+  assert.equal(follow.target.z, 15.4);
+  assert.ok(camera.position.y >= terrainHeight(camera.position.x, camera.position.z) + 2.2);
+  follow.offset.set(0, 0, 0);
+  follow.distance = 9;
+  follow.pitch = 0.32;
+  follow.snap();
+  const obstacle = new THREE.Vector3(0, Math.sin(follow.pitch), Math.cos(follow.pitch))
+    .multiplyScalar(6)
+    .add(new THREE.Vector3(p.x, p.y + 1.5, p.z));
+  follow.update(1 / 60, p, null, [{ ...obstacle, r: 1 }]);
+  assert.ok(camera.position.distanceTo(follow.target) < 5, 'camera stops before obstacle');
+});

@@ -24,9 +24,9 @@ export function createWorld(scene) {
   createTerrain(scene);
   const water = createWater(scene),
     grass = createGrass(scene);
-  const hemi = new THREE.HemisphereLight('#c7e9ff', '#365742', 1.35);
+  const hemi = new THREE.HemisphereLight('#d8edff', '#82977b', 1.6);
   scene.add(hemi);
-  const sun = new THREE.DirectionalLight('#ffe6b8', 2.4);
+  const sun = new THREE.DirectionalLight('#ffe6b8', 2.2);
   sun.position.set(-35, 65, 38);
   sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);

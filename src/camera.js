@@ -4,10 +4,11 @@ export class FollowCamera {
   constructor(camera) {
     this.camera = camera;
     this.yaw = 0;
-    this.pitch = 0.42;
-    this.distance = 10.5;
+    this.pitch = 0.32;
+    this.distance = 9;
     this.lastOrbit = 0;
     this.target = new THREE.Vector3();
+    this.offset = new THREE.Vector3();
     this.initial = true;
   }
   orbit(x, y) {
@@ -16,7 +17,7 @@ export class FollowCamera {
     this.lastOrbit = performance.now();
   }
   zoom(d) {
-    this.distance = THREE.MathUtils.clamp(this.distance + d, 5.5, 19);
+    this.distance = THREE.MathUtils.clamp(this.distance + d, 4.5, 19);
   }
   snap() {
     this.initial = true;
@@ -28,7 +29,7 @@ export class FollowCamera {
         delta = Math.atan2(Math.sin(desiredYaw - this.yaw), Math.cos(desiredYaw - this.yaw));
       if (Math.abs(delta) < 1.2) this.yaw += delta * dt * 0.22;
     }
-    const target = new THREE.Vector3(p.x, p.y + 1.5, p.z);
+    const target = new THREE.Vector3(p.x, p.y + 1.5, p.z).add(this.offset);
     if (this.initial) this.target.copy(target);
     else this.target.lerp(target, 1 - Math.exp(-8 * dt));
     const direction = new THREE.Vector3(
