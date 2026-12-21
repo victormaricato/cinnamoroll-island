@@ -1,0 +1,11 @@
+node_modules/
+dist/
+.env
+.env.*
+*.log
+*.zip
+test-results/
+playwright-report/
+.DS_Store
+
+tmp-llm/

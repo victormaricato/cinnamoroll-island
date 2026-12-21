@@ -1,0 +1,571 @@
+import * as THREE from 'three';
+import './style.css';
+import { createWorld } from './world.js';
+import { terrainHeight } from './terrain.js';
+import { createPip, createFriend } from './character.js';
+import { starMesh, cloud, random } from './art.js';
+import {
+  QUESTS,
+  freshState,
+  currentQuest,
+  talkTo,
+  collectStar,
+  finishFestival,
+  saveGame,
+  loadGame,
+  SAVE_KEY,
+} from './quests.js';
+import { stepMotion, jump } from './physics.js';
+import { Input } from './input.js';
+import { AudioGarden } from './audio.js';
+import { Dialogue } from './dialogue.js';
+import { UI } from './ui.js';
+import { FollowCamera } from './camera.js';
+const $ = (s) => document.querySelector(s),
+  canvas = $('#world');
+const renderer = new THREE.WebGLRenderer({
+  canvas,
+  antialias: true,
+  alpha: false,
+  preserveDrawingBuffer: true,
+  powerPreference: 'high-performance',
+});
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.13;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+const scene = new THREE.Scene();
+scene.fog = new THREE.Fog('#c8e4d5', 70, 190);
+const camera = new THREE.PerspectiveCamera(48, innerWidth / innerHeight, 0.1, 650);
+const world = createWorld(scene);
+const pip = createPip();
+scene.add(pip.root);
+const titleCloud = cloud(scene, 8, 6.8, 15, 1.6);
+const follow = new FollowCamera(camera),
+  audio = new AudioGarden(),
+  dialogue = new Dialogue(audio),
+  ui = new UI();
+let saved = loadGame(),
+  state = saved || freshState(),
+  playing = false,
+  paused = false,
+  finaleOpen = false,
+  elapsed = 0,
+  saveTimer = 0,
+  dryTimer = 0,
+  previousSwimming = false,
+  qualityTimer = 0,
+  slowFrames = 0,
+  frames = 0;
+const player = {
+  x: 0,
+  y: 2,
+  z: 16,
+  vy: 0,
+  grounded: true,
+  fluttered: false,
+  gliding: false,
+  swimming: false,
+};
+const friends = QUESTS.map((q, i) => {
+  const g = createFriend(i);
+  const [x, , z] = q.npc;
+  g.position.set(x, terrainHeight(x, z), z);
+  scene.add(g);
+  return g;
+});
+const starObjects = QUESTS.map((q) => {
+  const [x, y, z] = q.star,
+    g = new THREE.Group(),
+    star = starMesh('#ffe297', 0.6);
+  star.castShadow = true;
+  g.add(star);
+  const ring = new THREE.Mesh(
+    new THREE.TorusGeometry(0.85, 0.018, 5, 40),
+    new THREE.MeshBasicMaterial({ color: '#fff3b0', transparent: true, opacity: 0.65 }),
+  );
+  ring.rotation.x = 0.6;
+  g.add(ring);
+  g.position.set(x, (y || terrainHeight(x, z)) + 1.25, z);
+  scene.add(g);
+  return g;
+});
+const targetMarker = new THREE.Group();
+const markerStar = starMesh('#fff4bd', 0.25);
+targetMarker.add(markerStar);
+scene.add(targetMarker);
+const particleCount = 100,
+  particlePos = new Float32Array(particleCount * 3),
+  particleLife = new Float32Array(particleCount),
+  particleVel = Array.from({ length: particleCount }, () => new THREE.Vector3());
+particlePos.fill(-999);
+const particleGeo = new THREE.BufferGeometry();
+particleGeo.setAttribute('position', new THREE.BufferAttribute(particlePos, 3));
+const particles = new THREE.Points(
+  particleGeo,
+  new THREE.PointsMaterial({ color: '#e9fff3', size: 0.13, transparent: true, opacity: 0.8 }),
+);
+scene.add(particles);
+let particleIndex = 0;
+function burst(x, y, z, n = 18) {
+  for (let j = 0; j < n; j++) {
+    const i = particleIndex++ % particleCount;
+    particlePos.set([x, y, z], i * 3);
+    particleLife[i] = 0.5 + Math.random() * 0.5;
+    particleVel[i].set((Math.random() - 0.5) * 4, 2 + Math.random() * 3, (Math.random() - 0.5) * 4);
+  }
+}
+function checkpoint() {
+  const i = currentQuest(state);
+  if (i === 5) return { x: -38, y: 18, z: -50 };
+  if (i === 0) return { x: 0, y: terrainHeight(0, 16), z: 16 };
+  const [x, , z] = QUESTS[i].npc;
+  return { x: x + 2, y: terrainHeight(x + 2, z + 2), z: z + 2 };
+}
+function persist() {
+  state.position = { x: player.x, y: player.y, z: player.z };
+  saveGame(state);
+}
+function refresh() {
+  ui.refresh(state);
+  starObjects.forEach((g, i) => (g.visible = !state.stars[i]));
+}
+function setQuality() {
+  const low =
+    state.settings.quality === 'low' || (state.settings.quality === 'auto' && input.touch);
+  world.setQuality(low);
+  renderer.setPixelRatio(Math.min(devicePixelRatio, input.touch ? 1.5 : 2));
+}
+function start() {
+  if (playing) return;
+  playing = true;
+  if (!audio.userMuted) audio.unlock();
+  audio.music = state.settings.music;
+  audio.fx = state.settings.fx;
+  const pos = saved ? state.position : checkpoint();
+  Object.assign(player, pos, { vy: 0, grounded: true });
+  pip.root.scale.setScalar(1);
+  titleCloud.visible = false;
+  follow.snap();
+  ui.showPlay(input.touch);
+  refresh();
+  setQuality();
+  ui.toast(
+    saved
+      ? 'Welcome back, little adventurer.'
+      : 'Bramble is waiting by the bakery. Follow the little star.',
+  );
+  if (state.finale) gatherFriends();
+  persist();
+}
+function pause(force) {
+  if (!playing || finaleOpen) return;
+  paused = typeof force === 'boolean' ? force : !paused;
+  $('#pause').hidden = !paused;
+  input.clear();
+  if (paused) {
+    persist();
+    $('#music').value = state.settings.music;
+    $('#fx').value = state.settings.fx;
+    $('#quality').value = state.settings.quality;
+  }
+}
+function target() {
+  const i = currentQuest(state);
+  if (i === 5)
+    return { x: -38, y: 18, z: -54, label: state.finale ? 'Festival lantern' : 'Summit lantern' };
+  if (!state.talked[i]) {
+    const p = friends[i].position;
+    return { x: p.x, y: p.y, z: p.z, label: QUESTS[i].name };
+  }
+  const g = starObjects[i];
+  return { x: g.position.x, y: g.position.y - 1.25, z: g.position.z, label: 'Sugar Star' };
+}
+function near(x, y, z, r = 3) {
+  return Math.hypot(player.x - x, player.z - z) < r && Math.abs(player.y - y) < 3.5;
+}
+function interaction() {
+  if (!playing || paused || finaleOpen) return;
+  if (dialogue.active) {
+    dialogue.advance();
+    return;
+  }
+  const i = currentQuest(state);
+  for (let j = 0; j < friends.length; j++) {
+    const f = friends[j];
+    if (near(f.position.x, f.position.y, f.position.z, 3.5)) {
+      let q = QUESTS[j];
+      if (j > i)
+        q = {
+          ...q,
+          lines: [
+            'There’s a friend looking for you along the trail. Follow the little star, and come back soon.',
+          ],
+        };
+      else if (state.stars[j])
+        q = {
+          ...q,
+          lines: [
+            state.finale
+              ? 'Look at all that light. You did something wonderful, Pip.'
+              : 'A star found its way home. Keep going, little friend.',
+          ],
+        };
+      else {
+        talkTo(state, j);
+        audio.sfx('quest');
+        refresh();
+        persist();
+      }
+      dialogue.open(q, () => {
+        refresh();
+        if (j === 1 && state.glide)
+          ui.toast('Golden leaf unlocked · Hold Shift / Glide in the air');
+      });
+      return;
+    }
+  }
+  if (i < 5 && state.talked[i]) {
+    const s = starObjects[i].position;
+    if (near(s.x, s.y - 1.25, s.z, 2.7) && collectStar(state, i)) {
+      audio.sfx('star');
+      burst(s.x, s.y, s.z, 35);
+      refresh();
+      persist();
+      ui.toast(
+        i === 4
+          ? 'All five stars! Bring them to the summit lantern.'
+          : `Sugar Star ${i + 1} of 5 · A little more light!`,
+      );
+      return;
+    }
+  }
+  if (i === 5 && near(-38, 18, -54, 3.5) && !state.finale) {
+    finishFestival(state);
+    audio.sfx('star');
+    refresh();
+    gatherFriends();
+    persist();
+    finaleOpen = true;
+    $('#finale').hidden = false;
+    input.clear();
+  }
+}
+function doJump() {
+  if (dialogue.active) {
+    dialogue.advance();
+    return;
+  }
+  if (!playing || paused || finaleOpen) return;
+  const kind = jump(player);
+  if (kind) {
+    audio.sfx(kind);
+    burst(player.x, player.y + 0.1, player.z, 8);
+  }
+}
+const input = new Input(canvas, {
+  interact: interaction,
+  jump: doJump,
+  pause,
+  orbit: (x, y) => {
+    if (playing && !paused) follow.orbit(x, y);
+  },
+  zoom: (d) => {
+    if (playing) follow.zoom(d);
+  },
+});
+$('#start').textContent = saved ? 'Continue the adventure ↗' : 'Let’s adventure ↗';
+$('#start').onclick = start;
+$('#title-sound').onclick = () => {
+  audio.toggle();
+  $('#title-sound').textContent = audio.enabled ? 'Sound on' : 'Sound off';
+};
+$('#pause-button').onclick = () => pause();
+$('#resume').onclick = () => pause(false);
+$('#recover').onclick = () => {
+  Object.assign(player, checkpoint(), { vy: 0, grounded: true });
+  follow.snap();
+  pause(false);
+  persist();
+  ui.toast('Back on the trail, safe and sound.');
+};
+$('#music').oninput = (e) => {
+  state.settings.music = audio.music = Number(e.target.value);
+  persist();
+};
+$('#fx').oninput = (e) => {
+  state.settings.fx = audio.fx = Number(e.target.value);
+  audio.sfx('dialogue');
+  persist();
+};
+$('#quality').onchange = (e) => {
+  state.settings.quality = e.target.value;
+  setQuality();
+  persist();
+};
+let resetArmed = false;
+$('#reset').onclick = () => {
+  if (!resetArmed) {
+    resetArmed = true;
+    $('#reset-note').textContent = 'Tap again to erase your saved adventure.';
+    setTimeout(() => {
+      resetArmed = false;
+      $('#reset-note').textContent = '';
+    }, 5000);
+    return;
+  }
+  try {
+    localStorage.removeItem(SAVE_KEY);
+  } catch {}
+  location.reload();
+};
+$('#free-roam').onclick = () => {
+  finaleOpen = false;
+  $('#finale').hidden = true;
+  ui.toast('The island is yours. Thank you for playing.');
+};
+function gatherFriends() {
+  friends.forEach((f, i) => {
+    const a = 0.5 + i * 0.65;
+    f.position.set(-38 + Math.cos(a) * 4, 18, -54 + Math.sin(a) * 4);
+    f.rotation.y = Math.atan2(-38 - f.position.x, -54 - f.position.z);
+  });
+}
+function groundAt(p, previousY) {
+  let h = terrainHeight(p.x, p.z);
+  for (const pl of world.platforms)
+    if (Math.hypot(p.x - pl.x, p.z - pl.z) < pl.r && previousY >= pl.y - 0.45 && p.vy <= 1)
+      h = Math.max(h, pl.y);
+  return h;
+}
+function updatePlay(dt) {
+  if (paused || finaleOpen) return;
+  const move = dialogue.active ? { x: 0, z: 0, glide: false } : input.read(follow.yaw);
+  const old = { x: player.x, y: player.y, z: player.z };
+  const ground = groundAt(player, player.y);
+  player.swimming = ground < 0.45 && player.y < 1;
+  move.updraft = state.glide && Math.hypot(player.x - 13, player.z - 6) < 3.6 && player.y < 18;
+  stepMotion(player, move, dt, player.swimming ? 0.5 : ground, state.glide);
+  for (const c of world.colliders) {
+    const dx = player.x - c.x,
+      dz = player.z - c.z,
+      n = Math.hypot(dx, dz),
+      r = c.r + 0.38;
+    if (n < r && player.y < terrainHeight(player.x, player.z) + 2.1) {
+      player.x = c.x + (dx / (n || 1)) * r;
+      player.z = c.z + (dz / (n || 1)) * r;
+    }
+  }
+  const nextGround = groundAt(player, old.y);
+  if (player.y < nextGround && old.y >= nextGround - 0.6) {
+    player.y = nextGround;
+    player.vy = 0;
+    player.grounded = true;
+    player.fluttered = false;
+  }
+  if (Math.hypot(player.x, player.z) > 100 || player.y < -12 || !Number.isFinite(player.y)) {
+    Object.assign(player, checkpoint(), { vy: 0 });
+    follow.snap();
+    ui.toast('The breeze brought you back to the trail.');
+  }
+  if (player.swimming && !previousSwimming) {
+    audio.sfx('splash');
+    burst(player.x, 0.8, player.z, 25);
+  }
+  if (!player.swimming && previousSwimming) {
+    dryTimer = 0.8;
+    audio.sfx('dry');
+    burst(player.x, player.y + 1, player.z, 28);
+  }
+  previousSwimming = player.swimming;
+  dryTimer = Math.max(0, dryTimer - dt);
+  const speed = Math.hypot(player.x - old.x, player.z - old.z) / dt;
+  if (speed > 0.15) {
+    const angle = Math.atan2(player.x - old.x, player.z - old.z);
+    pip.root.rotation.y +=
+      Math.atan2(Math.sin(angle - pip.root.rotation.y), Math.cos(angle - pip.root.rotation.y)) *
+      Math.min(1, dt * 12);
+  }
+  pip.root.position.set(player.x, player.y, player.z);
+  pip.update(elapsed, dt, {
+    speed,
+    grounded: player.grounded,
+    gliding: player.gliding,
+    swimming: player.swimming,
+    drying: dryTimer > 0,
+    talking: dialogue.active,
+  });
+  follow.update(dt, player, speed > 0.1 ? Math.atan2(move.x, move.z) : null, world.cameraObstacles);
+  const tar = target();
+  targetMarker.position.set(tar.x, tar.y + 3.7 + Math.sin(elapsed * 3) * 0.2, tar.z);
+  targetMarker.rotation.y = elapsed;
+  ui.compass(player, tar, follow.yaw, tar.label);
+  let prompt = '';
+  if (!dialogue.active) {
+    for (let i = 0; i < friends.length; i++) {
+      const p = friends[i].position;
+      if (near(p.x, p.y, p.z, 3.5))
+        prompt = `${input.touch ? 'Tap Talk' : 'E'} · Talk to ${QUESTS[i].name}`;
+    }
+    const qi = currentQuest(state);
+    if (qi < 5 && state.talked[qi]) {
+      const p = starObjects[qi].position;
+      if (near(p.x, p.y - 1.25, p.z, 2.7))
+        prompt = `${input.touch ? 'Tap Take' : 'E'} · Gather Sugar Star`;
+    }
+    if (qi === 5 && near(-38, 18, -54, 3.5) && !state.finale)
+      prompt = `${input.touch ? 'Tap Place' : 'E'} · Light the festival lantern`;
+  }
+  ui.prompt(prompt);
+  let loc = 'Café Meadow';
+  if (player.x > 10 && player.z > -15) loc = 'Milk Pond';
+  if (player.x > 30 && player.z < -18) loc = 'Whisper Waterfall';
+  if (player.z < -44 && player.x > 10) loc = 'Crystal Grotto';
+  if (player.x < -22 && player.z < -32)
+    loc = player.y > 14 ? 'Starlight Summit' : 'Cinnamon Root Wall';
+  ui.location(loc);
+  saveTimer += dt;
+  if (saveTimer > 3) {
+    saveTimer = 0;
+    persist();
+  }
+}
+function resize() {
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+  renderer.setPixelRatio(Math.min(devicePixelRatio, input.touch ? 1.5 : 2));
+}
+addEventListener('resize', resize);
+resize();
+setQuality();
+let last = performance.now();
+function frame(now) {
+  requestAnimationFrame(frame);
+  const raw = (now - last) / 1000,
+    dt = Math.min(0.04, raw || 0.016);
+  last = now;
+  elapsed += dt;
+  audio.update();
+  dialogue.update(dt);
+  ui.update(dt);
+  if (playing) updatePlay(dt);
+  else {
+    const mobile = innerWidth < 600;
+    pip.root.position.set(8, 7 + Math.sin(elapsed * 0.7) * 0.13, 15);
+    pip.root.scale.setScalar(mobile ? 1.75 : 2.2);
+    pip.root.rotation.y = 0.12 + Math.sin(elapsed * 0.35) * 0.1;
+    pip.update(elapsed, dt, { grounded: true });
+    titleCloud.position.y = 6.8 + Math.sin(elapsed * 0.7) * 0.13;
+    if (mobile) {
+      camera.position.set(8, 12.5, 35);
+      camera.lookAt(8, 12.1, 14);
+    } else {
+      camera.position.set(11, 13, 35);
+      camera.lookAt(-2.8, 7.6, 1);
+    }
+  }
+  starObjects.forEach((g, i) => {
+    g.rotation.y = elapsed * 0.9;
+    g.children[0].position.y = Math.sin(elapsed * 2 + i) * 0.15;
+  });
+  friends.forEach((g, i) => {
+    g.scale.y = 1 + Math.sin(elapsed * 2 + i) * 0.025;
+    if (
+      playing &&
+      !state.finale &&
+      Math.hypot(player.x - g.position.x, player.z - g.position.z) < 7
+    )
+      g.rotation.y = Math.atan2(player.x - g.position.x, player.z - g.position.z);
+  });
+  for (let i = 0; i < particleCount; i++) {
+    if (particleLife[i] > 0) {
+      particleLife[i] -= dt;
+      particleVel[i].y -= dt * 8;
+      particlePos[i * 3] += particleVel[i].x * dt;
+      particlePos[i * 3 + 1] += particleVel[i].y * dt;
+      particlePos[i * 3 + 2] += particleVel[i].z * dt;
+    } else particlePos[i * 3 + 1] = -999;
+  }
+  particleGeo.attributes.position.needsUpdate = true;
+  world.update(dt, elapsed, pip.root.position, state.finale);
+  renderer.render(scene, camera);
+  qualityTimer += raw;
+  frames++;
+  if (raw > 0.035) slowFrames++;
+  if (qualityTimer > 6) {
+    if (state.settings.quality === 'auto' && slowFrames / frames > 0.35) world.setQuality(true);
+    qualityTimer = 0;
+    slowFrames = 0;
+    frames = 0;
+  }
+}
+requestAnimationFrame(frame);
+$('#loading').hidden = true;
+addEventListener('pagehide', () => {
+  if (playing) persist();
+});
+const debug =
+  new URLSearchParams(location.search).get('debug') === '1' &&
+  ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
+if (debug) {
+  window.__game = {
+    getState: () =>
+      structuredClone({
+        ...state,
+        player,
+        playing,
+        paused,
+        dialogue: dialogue.active,
+        quest: currentQuest(state),
+        render: { calls: renderer.info.render.calls, triangles: renderer.info.render.triangles },
+      }),
+    teleport(x, y, z) {
+      if (typeof x === 'object') ({ x, y, z } = x);
+      Object.assign(player, { x, y: y ?? terrainHeight(x, z), z, vy: 0, grounded: false });
+      follow.snap();
+    },
+    waypoint(kind, index = 0) {
+      let p;
+      if (kind === 'npc') {
+        p = friends[index].position;
+        return { x: p.x + 1.7, y: p.y, z: p.z + 1.7 };
+      }
+      if (kind === 'star') {
+        p = starObjects[index].position;
+        return { x: p.x, y: p.y - 1.25, z: p.z };
+      }
+      if (kind === 'lantern') return { x: -38, y: 18, z: -52 };
+      if (kind === 'pond') return { x: 22, y: 0.5, z: 3 };
+      if (kind === 'updraft') return { x: 13, y: 2, z: 6 };
+      if (kind === 'root') return { x: -29, y: 2, z: -48 };
+      return checkpoint();
+    },
+    setView(yaw, pitch = 0.42, distance = 10.5) {
+      follow.yaw = yaw;
+      follow.pitch = pitch;
+      follow.distance = distance;
+      follow.snap();
+    },
+    pixels() {
+      const w = renderer.domElement.width,
+        h = renderer.domElement.height,
+        gl = renderer.getContext(),
+        data = new Uint8Array(4 * 16);
+      let i = 0;
+      for (const [x, y] of [
+        [0.2, 0.2],
+        [0.5, 0.5],
+        [0.8, 0.8],
+        [0.3, 0.7],
+      ]) {
+        gl.readPixels(Math.floor(w * x), Math.floor(h * y), 2, 2, gl.RGBA, gl.UNSIGNED_BYTE, data);
+        i += data.reduce((a, b) => a + b, 0);
+      }
+      return i;
+    },
+  };
+}
+if ('serviceWorker' in navigator && !debug)
+  navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`).catch(() => {});

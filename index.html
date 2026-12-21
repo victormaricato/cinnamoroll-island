@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#8bcbd3" />
+    <meta
+      name="description"
+      content="A tiny squirrel. A golden leaf. A whole island of little wonders. An original 3D storybook adventure."
+    />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <link rel="icon" href="./icons/icon-180.png" />
+    <link rel="apple-touch-icon" href="./icons/icon-180.png" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <title>Pip & the Cloudberry Island</title>
+  </head>
+  <body>
+    <canvas id="world" aria-label="Pip’s three-dimensional island adventure"></canvas>
+    <div id="loading">
+      <div class="loading-leaf"></div>
+      <p>A little wonder is growing…</p>
+    </div>
+    <main id="title" class="title">
+      <div class="title-copy">
+        <p class="eyebrow">A LITTLE LEAF. A BIG ADVENTURE.</p>
+        <h1>
+          <span class="pip-word">Pip<span class="amp">&</span></span
+          ><span class="the-word">the</span><span class="cloudberry-word">Cloudberry</span
+          ><span class="island-word">Island</span>
+        </h1>
+        <p class="tagline">Find your wings.<br />Bring the stars back home.</p>
+        <button id="start" class="primary">
+          Let’s adventure <span aria-hidden="true">↗</span>
+        </button>
+        <p class="title-note">An original, independent little world</p>
+      </div>
+      <div class="title-bottom">
+        <span>Made of small wonders</span
+        ><button id="title-sound" class="sound-button" aria-label="Toggle sound">Sound off</button>
+      </div>
+      <div class="corner-star one">✦</div>
+      <div class="corner-star two">✧</div>
+    </main>
+    <section id="hud" hidden>
+      <div class="quest-panel">
+        <div class="quest-top">
+          <span class="eyebrow">THE STAR FESTIVAL</span><span id="star-count">0 / 5 <b>★</b></span>
+        </div>
+        <h2 id="quest-title"></h2>
+        <p id="quest-hint"></p>
+        <div id="quest-progress" aria-label="Quest progress"></div>
+      </div>
+      <button id="pause-button" aria-label="Pause game">Ⅱ</button>
+      <div id="compass"><span id="compass-arrow">↑</span><span id="compass-text"></span></div>
+      <div id="location"></div>
+      <div id="toast" role="status"></div>
+      <div id="prompt"></div>
+      <div class="keyboard-hint">
+        WASD move <i>·</i> Space jump / flutter <i>·</i> Shift glide <i>·</i> E talk <i>·</i> drag
+        to look
+      </div>
+    </section>
+    <section id="dialogue" hidden aria-label="Character dialogue">
+      <div id="portrait"></div>
+      <div class="dialogue-content">
+        <div class="dialogue-heading">
+          <strong id="speaker"></strong><span id="speaker-role"></span>
+        </div>
+        <p id="dialogue-text"></p>
+        <button id="advance">Continue <span>Space / E ↗</span></button>
+      </div>
+    </section>
+    <div id="touch-controls" hidden>
+      <div id="joystick" aria-label="Movement joystick"><div id="stick"></div></div>
+      <div class="touch-actions">
+        <button id="touch-interact" aria-label="Interact">Talk</button
+        ><button id="touch-glide" aria-label="Hold to glide">Glide</button
+        ><button id="touch-jump" aria-label="Jump">Jump</button>
+      </div>
+    </div>
+    <section id="pause" class="overlay" hidden>
+      <div class="paper">
+        <p class="eyebrow">TAKE A LITTLE BREATHER</p>
+        <h2>A quiet moment</h2>
+        <label>Music <input id="music" type="range" min="0" max="1" step=".05" /></label
+        ><label>Little sounds <input id="fx" type="range" min="0" max="1" step=".05" /></label
+        ><label
+          >Detail
+          <select id="quality">
+            <option value="auto">Automatic</option>
+            <option value="high">Lush</option>
+            <option value="low">Gentle on battery</option>
+          </select></label
+        >
+        <p class="settings-hint">
+          Jump again in the air to flutter. Hold Glide after Petal shares her leaf. Follow the
+          compass to your next friend.
+        </p>
+        <button id="resume" class="primary">Back to the breeze</button
+        ><button id="recover" class="secondary">Return to the trail</button
+        ><button id="reset" class="text-button">Start a fresh adventure</button>
+        <p id="reset-note"></p>
+      </div>
+    </section>
+    <section id="finale" class="overlay finale" hidden>
+      <div class="paper">
+        <p class="eyebrow">FIVE LITTLE STARS. ONE BIG FEELING.</p>
+        <div class="finale-stars">✦ ✦ ✦ ✦ ✦</div>
+        <h2>You brought<br />the light home.</h2>
+        <p>And all along, the brightest part<br />was the friends you found on the way.</p>
+        <p class="thanks">Thank you for adventuring with Pip.</p>
+        <button id="free-roam" class="primary">Stay a little longer <span>↗</span></button>
+        <p class="credits">
+          Pip & the Cloudberry Island<br />Original characters, world, art & music<br />Made
+          entirely from shapes, color, and a little curiosity.
+        </p>
+      </div>
+    </section>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
