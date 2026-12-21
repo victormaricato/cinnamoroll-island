@@ -37,7 +37,9 @@ export class FollowCamera {
       Math.sin(this.pitch),
       Math.cos(this.yaw) * Math.cos(this.pitch),
     );
-    let distance = this.distance;
+    // Preserve horizontal room for both ears on narrow screens before collision checks.
+    const portraitZoom = Math.max(1, 0.97 / this.camera.aspect);
+    let distance = this.distance * portraitZoom;
     for (const o of obstacles) {
       const center = new THREE.Vector3(o.x, o.y, o.z),
         offset = this.target.clone().sub(center),

@@ -117,9 +117,9 @@ h1 span {
   display: block;
 }
 .pip-word {
-  font-size: clamp(100px, 11.8vw, 174px);
+  font-size: clamp(40px, 6.8vw, 104px);
   color: #fff4c9;
-  line-height: 0.85;
+  line-height: 0.9;
 }
 .amp {
   display: inline;
@@ -217,8 +217,8 @@ h1 span {
   transform: rotate(12deg);
 }
 .corner-star.two {
-  left: 49%;
-  top: 17%;
+  left: 51%;
+  top: 10%;
   font-size: 27px;
 }
 #hud {
@@ -688,7 +688,7 @@ h1 span {
     letter-spacing: 0.18em;
   }
   .pip-word {
-    font-size: 88px;
+    font-size: min(13vw, 54px);
   }
   .the-word {
     font-size: 16px;
@@ -755,8 +755,8 @@ h1 span {
   }
   .corner-star.two {
     left: auto;
-    right: 9%;
-    top: 11%;
+    right: 5%;
+    top: 5%;
     font-size: 20px;
   }
   #dialogue {
@@ -812,7 +812,7 @@ h1 span {
     margin-bottom: 9px;
   }
   .pip-word {
-    font-size: 85px;
+    font-size: 53px;
   }
   .cloudberry-word {
     font-size: 51px;
@@ -886,9 +886,28 @@ h1 span {
   }
 }
 
-.title-note,
-.title-bottom > span {
-  display: none;
+.title-bottom > .title-note {
+  display: block;
+  position: static;
+  width: auto;
+  margin: 0 8px 0 0;
+  padding: 7px 12px;
+  border-radius: 20px;
+  background: #fff8e5eb;
+  color: #244c40;
+  opacity: 1;
+  text-align: center;
+}
+@media (max-height: 660px) and (max-width: 600px) {
+  .title-copy {
+    top: max(16px, env(safe-area-inset-top));
+  }
+  .island-word {
+    font-size: 48px;
+  }
+  .cloudberry-word {
+    font-size: 42px;
+  }
 }
 .tagline {
   color: #244c40;
@@ -951,7 +970,7 @@ h1 span {
     width: 40%;
   }
   .pip-word {
-    font-size: clamp(56px, 17vh, 85px);
+    font-size: clamp(38px, 11vh, 64px);
   }
   .cloudberry-word {
     font-size: clamp(36px, 11vh, 51px);

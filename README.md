@@ -1,6 +1,6 @@
-# Pip & the Cloudberry Island
+# Cinnamoroll: Cloudberry Island
 
-An original, independent 3D storybook adventure. Pip, a turquoise flying squirrel with an apricot mask, coral scarf, striped plume tail, and golden leaf, helps five friends bring the Star Festival lantern back to life.
+A fan-made 3D storybook adventure starring Cinnamoroll: a little white puppy with very long floppy ears, big sky-blue eyes, rosy cheeks and a curly cinnamon-roll tail. Together with the island’s five original friends he brings the Star Festival lantern back to life. Not affiliated with or endorsed by Sanrio.
 
 Everything visual and audible is made locally: Three.js geometry, canvas signs and portraits, illustrated PNGs generated with `pngjs`, shader water and grass, and a WebAudio music-box waltz. No remote assets, analytics, accounts, or runtime third-party requests.
 
@@ -28,7 +28,7 @@ Open the localhost URL printed by Vite. The build uses `base: './'`, so the `dis
 | --- | --- |
 | WASD / arrows | Move relative to the camera |
 | Space | Jump; press once more in the air to flutter |
-| Hold Shift | Open the golden leaf after meeting Petal |
+| Hold Shift | Spread your long ears and glide after meeting Petal |
 | E | Talk, advance dialogue, gather a star, or light the lantern |
 | Drag mouse | Orbit the camera |
 | Mouse wheel | Zoom |
@@ -36,10 +36,10 @@ Open the localhost URL printed by Vite. The build uses `base: './'`, so the `dis
 
 On touch screens, use the left joystick, swipe the scene to orbit, pinch to zoom, and use Jump, Glide (hold), and Talk/Take/Place. Tap dialogue or Continue to reveal and advance text. Portrait and landscape layouts account for safe areas and disable page scrolling.
 
-Follow the star compass. Bramble starts the adventure at the bakery. Each recovered star leads to the next friend:
+Follow the star compass. Bramble starts the adventure at the café. Each recovered star leads to the next friend:
 
-1. **Bramble / Café Meadow:** explore the hedge maze.
-2. **Petal / Milk Pond:** unlock the leaf, ride the marked updraft, and glide to the cloud. Swimming is safe.
+1. **Bramble / Café Meadow:** explore the garden maze.
+2. **Petal / Milk Pond:** spread your ears, ride the marked updraft, and glide to the cloud. Swimming is safe.
 3. **Sunny / Whisper Waterfall:** jump and flutter up the peach stepping stones behind the curtain.
 4. **Inky / Crystal Grotto:** follow the glowing crystal trail.
 5. **Maple / Cinnamon Root Wall:** climb the spiral ledges, then cross to the last golden cloud.
@@ -53,7 +53,7 @@ Bring five stars to the summit lantern. Friends gather, the lights glow, confett
 | `src/main.js` | Game loop and integration of gameplay systems |
 | `src/world.js`, `terrain.js` | Landmarks, collision proxies, solid platforms, terrain, static geometry batching |
 | `src/water.js`, `grass.js` | Animated water shader, instanced grass with wind and player bending |
-| `src/art.js`, `character.js` | Original procedural geometry, Pip animations, five friends |
+| `src/art.js`, `character.js` | Procedural geometry, Cinnamoroll animations, five island friends |
 | `src/physics.js`, `camera.js` | Movement, jump/flutter/glide, camera orbit and obstacle clearance |
 | `src/quests.js` | Data-driven story, progression rules, versioned defensive save/load |
 | `src/dialogue.js`, `ui.js`, `input.js` | Typewriter dialogue, canvas portraits, HUD, keyboard and touch |
@@ -74,7 +74,7 @@ npm run test:e2e
 
 The E2E script starts the **production preview on `127.0.0.1:4173`**, launches installed Google Chrome with Playwright's `channel: 'chrome'` in a fresh ephemeral headless context, and closes the browser and preview in `finally`. Chrome must already be installed; no browser download or personal browser profile is used.
 
-It covers desktop 1440×900 and touch mobile 390×844: real Start, movement, jump/flutter, dialogue advancement, unlocked airborne gliding, swimming, five genuine collection triggers, visible finale, save/continue, touch joystick/buttons, landscape layout, offline reload, nonblank canvas pixels, and no console/page errors or remote requests. It also checks the airborne title and mobile clearance, front three-quarter detail, a real pond-exit shake with visible droplets, and clear café framing for Pip and Bramble. It writes thirteen PNGs to `screenshots/`; see [capture details](screenshots/README.md).
+It covers desktop 1440×900 and touch mobile 390×844: real Start, movement, jump/flutter, dialogue advancement, unlocked airborne gliding, swimming, five genuine collection triggers, visible finale, save/continue, touch joystick/buttons, landscape layout, offline reload, nonblank canvas pixels, and no console/page errors or remote requests. It also checks the airborne title and mobile clearance, front three-quarter detail, a real pond-exit shake with visible droplets, and clear café framing for Cinnamoroll and Bramble. It writes thirteen PNGs to `screenshots/`; see [capture details](screenshots/README.md).
 
 To inspect locally, `?debug=1` on a loopback host exposes:
 
@@ -89,7 +89,7 @@ window.__game.face(0.1); // visual heading only
 window.__game.getPresentation(); // projected bounds, pose and visible particle count
 ```
 
-Teleporting moves Pip; it does not complete quests or inject progress. The tests still use real interaction input. The debug API is absent without the explicit loopback flag.
+Teleporting moves Cinnamoroll; it does not complete quests or inject progress. The tests still use real interaction input. The debug API is absent without the explicit loopback flag.
 
 ## Validation and limitations
 
@@ -103,6 +103,6 @@ Teleporting moves Pip; it does not complete quests or inject progress. The tests
 
 ## Original credits
 
-Pip, Bramble, Petal, Sunny, Inky, Maple, the island, story, procedural artwork, illustrated icons, and synthesized music are original to this project. No existing entertainment character, franchise artwork, downloaded model, font, texture, or audio recording is used. The repository folder name is not game branding.
+Cinnamoroll is a Sanrio character. This fan adaptation uses procedural Three.js geometry, canvas-drawn portraits and generated icons — no Sanrio artwork, models, fonts or audio are included. The island, story, code, procedural artwork and synthesized music are original to this project. Not affiliated with, sponsored by or endorsed by Sanrio.
 
 Runtime library: Three.js (MIT). Build/test tools: Vite, Playwright, pngjs, and Prettier, under their respective open-source licenses.

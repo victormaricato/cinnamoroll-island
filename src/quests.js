@@ -11,7 +11,7 @@ export const QUESTS = [
     npc: [-9, 0, 7],
     star: [-22, 0, -12],
     lines: [
-      'Oh, Pip! The Star Festival lantern lost its five Sugar Stars.',
+      'Oh, Cinnamoroll! The Star Festival lantern lost its five Sugar Stars.',
       'One landed in my garden maze. Follow the golden garden path. I’ll keep a bun warm for you.',
     ],
   },
@@ -20,14 +20,14 @@ export const QUESTS = [
     species: 'the pond keeper',
     color: '#e98ca7',
     place: 'Milk Pond',
-    title: 'A leaf on the breeze',
+    title: 'Ears on the breeze',
     hint: 'Meet Petal at the edge of Milk Pond.',
     task: 'Ride the updraft and glide to the cloud above Milk Pond.',
     npc: [12, 0, 12],
     star: [29, 10, 0],
     lines: [
       'The pond is wearing the sky today. Isn’t that lovely?',
-      'Here, a golden leaf! Hold Shift or Glide in the air. The sparkling breeze will lift you to that cloud.',
+      'Spread your ears! Hold Shift or Glide in the air. The sparkling breeze will lift you to that cloud.',
       'If you miss, just paddle to the shore and try again. There’s no hurry.',
     ],
   },
@@ -72,7 +72,7 @@ export const QUESTS = [
     npc: [-22, 0, -40],
     star: [-50, 19, -56],
     lines: [
-      'A big climb is just a lot of little steps, Pip.',
+      'A big climb is just a lot of little steps, Cinnamoroll.',
       'Follow my spiral root trail to the top. Take a breath, then glide to the golden cloud.',
       'Bring all five stars to the summit lantern. We’ll meet you there.',
     ],
@@ -165,7 +165,7 @@ export function pondWaypoint(p) {
   if (p.y >= 16 || (p.y >= 9.5 && Math.hypot(p.x - 29, p.z) < 4)) return null;
   if (Math.hypot(p.x - 13, p.z - 6) < 3.6) return { x: 13, y: 16, z: 6, label: 'Ride the breeze' };
   if (p.y > 10) return null;
-  return { x: 13, y: 2, z: 6, label: 'Leaf-lift' };
+  return { x: 13, y: 2, z: 6, label: 'Ear-lift' };
 }
 
 export const MAZE_ROUTE = [

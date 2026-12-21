@@ -1,179 +1,136 @@
 import * as THREE from 'three';
 import { ellipsoid, tube, material, starMesh } from './art.js';
-export function createPip() {
+
+// Cinnamoroll-inspired fan character: a small white puppy with very long floppy ears,
+// big sky-blue eyes, rosy cheeks and a curly cinnamon-roll tail.
+export function createCinnamoroll() {
   const root = new THREE.Group(),
     body = new THREE.Group();
   root.add(body);
-  const teal = '#43c9bb',
-    dark = '#269b9c',
-    apricot = '#ffc591';
-  const torso = ellipsoid(body, teal, 0, 1.05, 0, 0.67, 0.86, 0.6);
-  ellipsoid(body, apricot, 0, 1.04, 0.51, 0.45, 0.61, 0.17);
-  const head = new THREE.Group();
-  head.position.y = 1.98;
-  body.add(head);
-  ellipsoid(head, teal, 0, 0, 0, 0.88, 0.73, 0.66);
-  const ears = [];
-  for (const s of [-1, 1]) {
-    const ear = new THREE.Group();
-    ear.position.set(s * 0.63, 0.47, -0.03);
-    ear.rotation.z = -s * 0.23;
-    const shape = new THREE.Shape();
-    shape.moveTo(-0.26, 0);
-    shape.lineTo(0, 0.67);
-    shape.lineTo(0.27, 0);
-    shape.closePath();
-    const m = new THREE.Mesh(
-      new THREE.ExtrudeGeometry(shape, {
-        depth: 0.17,
-        bevelEnabled: true,
-        bevelSize: 0.09,
-        bevelThickness: 0.1,
-        bevelSegments: 3,
-        steps: 1,
-      }),
-      material(teal),
-    );
-    ear.add(m);
-    const inner = m.clone();
-    inner.material = material(apricot);
-    inner.scale.set(0.56, 0.62, 0.5);
-    inner.position.set(0, 0.08, 0.2);
-    ear.add(inner);
-    head.add(ear);
-    ears.push(ear);
-    ellipsoid(head, apricot, s * 0.35, -0.04, 0.5, 0.43, 0.43, 0.2);
-    const eye = ellipsoid(head, '#382b2c', s * 0.34, 0.07, 0.665, 0.245, 0.285, 0.135, {
-      roughness: 0.14,
-    });
-    ellipsoid(head, '#fff9ea', s * 0.34 - 0.075, 0.17, 0.777, 0.079, 0.09, 0.035);
-    ellipsoid(head, '#fff9ea', s * 0.34 + 0.075, -0.015, 0.785, 0.028, 0.033, 0.022);
-    eye.userData.side = s;
-    ellipsoid(head, '#ef9b86', s * 0.58, -0.24, 0.65, 0.12, 0.065, 0.025);
-  }
-  const eyes = head.children.filter((c) => c.userData.side);
-  ellipsoid(head, '#51342d', 0, -0.14, 0.765, 0.085, 0.06, 0.055);
-  tube(
-    head,
-    '#7f5140',
-    [
-      [-0.15, -0.24, 0.718],
-      [0, -0.29, 0.76],
-      [0.15, -0.24, 0.718],
-    ],
-    0.019,
-  );
+  const white = '#ffffff',
+    fur = { roughness: 0.92, metalness: 0 },
+    blush = '#ffb1c4',
+    iris = '#5ecaff',
+    pupil = '#219bda';
+
+  // Chubby little torso, short arms and stubby feet.
+  ellipsoid(body, white, 0, 1.02, 0, 0.63, 0.8, 0.57, fur);
   const arms = [],
     legs = [];
   for (const s of [-1, 1]) {
     const arm = new THREE.Group();
-    arm.position.set(s * 0.55, 1.35, 0.03);
-    const paw = ellipsoid(arm, teal, s * 0.13, -0.23, 0, 0.23, 0.4, 0.24);
-    paw.rotation.z = s * 0.35;
-    ellipsoid(arm, apricot, s * 0.21, -0.44, 0.07, 0.17, 0.17, 0.18);
+    arm.position.set(s * 0.56, 1.22, 0.06);
+    const paw = ellipsoid(arm, white, s * 0.1, -0.15, 0.06, 0.2, 0.34, 0.22, fur);
+    paw.rotation.z = s * 0.32;
     body.add(arm);
     arms.push(arm);
-    const foot = ellipsoid(body, teal, s * 0.32, 0.32, 0.17, 0.27, 0.28, 0.4);
+    const foot = ellipsoid(body, white, s * 0.3, 0.24, 0.15, 0.27, 0.23, 0.37, fur);
     legs.push(foot);
   }
+
+  // Curly cinnamon-roll tail: a flat spiral visible from behind.
   const tail = new THREE.Group();
-  tail.position.set(0, 0.58, -0.5);
-  tail.scale.setScalar(0.86);
+  tail.position.set(0, 0.96, -0.58);
   body.add(tail);
-  tube(
-    tail,
-    dark,
-    [
-      [0, 0, 0],
-      [0, 0.2, -0.6],
-      [0.15, 0.7, -1.1],
-      [0.2, 1.4, -1.3],
-      [0.05, 1.9, -0.9],
-    ],
-    0.32,
-  );
-  for (let i = 0; i < 7; i++) {
-    const t = i / 6;
-    ellipsoid(
-      tail,
-      i % 2 ? dark : teal,
-      0.12 * Math.sin(t * 4),
-      0.12 + t * 1.7,
-      -0.3 - Math.sin(t * 2.4) * 0.95,
-      0.35 + Math.sin(t * Math.PI) * 0.23,
-      0.38,
-      0.39,
-    );
+  const spiral = [];
+  for (let i = 0; i <= 48; i++) {
+    const a = i * 0.38,
+      r = 0.47 * (1 - i / 54);
+    spiral.push([Math.cos(a) * r, Math.sin(a) * r, -0.03 - i * 0.006]);
   }
-  const scarf = ellipsoid(body, '#f17b69', 0, 1.57, 0.02, 0.61, 0.13, 0.49);
-  const ribbon = new THREE.Group();
-  ribbon.position.set(0.4, 1.55, -0.1);
-  body.add(ribbon);
+  tube(tail, white, spiral, 0.118);
+  ellipsoid(tail, '#fff8fb', 0, 0, -0.08, 0.11, 0.11, 0.07, fur);
+
+  // Huge round head.
+  const head = new THREE.Group();
+  head.position.y = 1.95;
+  body.add(head);
+  ellipsoid(head, white, 0, 0, 0, 1.15, 0.78, 0.84, fur);
+
+  // Very long floppy ears (they become wings while gliding).
+  const ears = [],
+    eyes = [];
+  for (const s of [-1, 1]) {
+    const ear = new THREE.Group();
+    ear.position.set(s * 0.82, 0.32, -0.04);
+    const cap = new THREE.Mesh(new THREE.CapsuleGeometry(0.3, 1.28, 8, 18), material(white, fur));
+    // Narrow the root and round the tip into the soft curve in the reference.
+    const vertices = cap.geometry.attributes.position;
+    for (let i = 0; i < vertices.count; i++) {
+      const u = (vertices.getY(i) + 0.94) / 1.88;
+      vertices.setX(i, vertices.getX(i) * (0.72 + u * 0.56) + s * 0.16 * Math.sin(u * Math.PI));
+    }
+    cap.geometry.computeVertexNormals();
+    cap.rotation.z = (-s * Math.PI) / 2;
+    cap.position.x = s * 0.8;
+    cap.castShadow = true;
+    cap.receiveShadow = true;
+    ear.add(cap);
+    // Soft shadowed inner fold near the root for depth.
+    ellipsoid(ear, '#eef4fb', s * 0.34, -0.02, 0.16, 0.24, 0.17, 0.1, fur);
+    ear.rotation.z = -s * 0.92;
+    ear.rotation.x = 0.06;
+    head.add(ear);
+    ears.push(ear);
+
+    const eye = new THREE.Group();
+    eye.name = 'eye';
+    eye.position.set(s * 0.49, 0.03, 0.75);
+    eye.rotation.y = s * 0.33;
+    head.add(eye);
+    eyes.push(eye);
+    ellipsoid(eye, iris, 0, 0, 0, 0.125, 0.171, 0.045, { roughness: 0.6, emissive: '#1779a8' });
+    ellipsoid(eye, pupil, 0, 0.028, 0.031, 0.092, 0.115, 0.021, {
+      roughness: 0.6,
+      emissive: '#146da0',
+    });
+    ellipsoid(eye, white, -0.032, 0.08, 0.052, 0.027, 0.032, 0.009, fur);
+    // Rosy oval cheeks.
+    const cheek = ellipsoid(head, blush, s * 0.69, -0.19, 0.633, 0.18, 0.09, 0.035, fur);
+    cheek.rotation.y = s * 0.5;
+    cheek.rotation.x = 0.31;
+  }
+  // Tiny pink nose and a little "w" smile.
+  ellipsoid(head, '#ff9fb4', 0, -0.075, 0.835, 0.041, 0.028, 0.016, { roughness: 0.5 });
   tube(
-    ribbon,
-    '#ef7865',
+    head,
+    '#ae745e',
     [
-      [0, 0, 0],
-      [0.35, -0.1, -0.35],
-      [0.75, 0.02, -0.6],
-      [1, -0.13, -0.9],
+      [-0.16, -0.14, 0.827],
+      [-0.118, -0.198, 0.816],
+      [0, -0.161, 0.827],
+      [0.118, -0.198, 0.816],
+      [0.16, -0.14, 0.827],
     ],
-    0.13,
+    0.019,
   );
-  tube(
-    ribbon,
-    '#ff977c',
-    [
-      [0, 0, 0],
-      [0.4, -0.26, -0.2],
-      [0.6, -0.3, -0.55],
-    ],
-    0.1,
-  );
+
+  // Gentle wind sparkles around the spread ears while gliding.
   const glider = new THREE.Group();
-  glider.position.y = 3;
-  root.add(glider);
-  const leafShape = new THREE.Shape();
-  leafShape.moveTo(-2.4, 0);
-  leafShape.quadraticCurveTo(-1, 1.8, 0, 1.25);
-  leafShape.quadraticCurveTo(1.7, 1.7, 2.4, 0);
-  leafShape.quadraticCurveTo(0, -0.75, -2.4, 0);
-  const leaf = new THREE.Mesh(
-    new THREE.ShapeGeometry(leafShape, 16),
-    material('#f9cb54', { side: THREE.DoubleSide, roughness: 0.5 }),
-  );
-  const leafPositions = leaf.geometry.attributes.position;
-  for (let i = 0; i < leafPositions.count; i++) {
-    const x = leafPositions.getX(i),
-      y = leafPositions.getY(i);
-    leafPositions.setZ(i, 0.48 * Math.max(0, 1 - (x / 2.4) ** 2) + 0.08 * y);
-  }
-  leaf.geometry.computeVertexNormals();
-  leaf.rotation.x = -Math.PI / 2;
-  glider.add(leaf);
-  tube(
-    glider,
-    '#dba63d',
-    [
-      [-2.3, 0, 0],
-      [0, 0.08, 0],
-      [2.3, 0, 0],
-    ],
-    0.035,
-  );
-  for (const s of [-1, 1])
+  glider.position.y = 1.98;
+  glider.visible = false;
+  for (const s of [-1, 1]) {
     tube(
       glider,
-      '#ddaf5c',
+      '#e6f6ff',
       [
-        [s * 1.7, 0, 0],
-        [s * 0.7, -1.5, 0.05],
+        [s * 1.9, 0.1, 0.05],
+        [s * 2.5, 0.02, -0.1],
+        [s * 3.0, 0.14, -0.2],
       ],
-      0.018,
+      0.03,
     );
-  glider.visible = false;
+    for (let i = 0; i < 3; i++)
+      ellipsoid(glider, '#ffffff', s * (1.7 + i * 0.42), -0.12 - i * 0.08, 0.1, 0.05, 0.05, 0.05, {
+        emissive: '#d8f0ff',
+        emissiveIntensity: 0.7,
+        roughness: 0.4,
+      });
+  }
+  root.add(glider);
+
   const shadow = new THREE.Mesh(
-    new THREE.CircleGeometry(0.65, 24),
+    new THREE.CircleGeometry(0.66, 24),
     new THREE.MeshBasicMaterial({
       color: '#497766',
       transparent: true,
@@ -184,12 +141,14 @@ export function createPip() {
   shadow.rotation.x = -Math.PI / 2;
   shadow.position.y = 0.025;
   root.add(shadow);
+
   let land = 0,
     wasGround = true;
   return {
     root,
     body,
     head,
+    ears,
     glider,
     update(t, dt, mode = {}) {
       const speed = mode.speed || 0;
@@ -200,13 +159,23 @@ export function createPip() {
       land = Math.max(0, land - dt);
       body.scale.y = 1 + Math.sin(t * 2.5) * 0.018 - land * 0.6;
       body.scale.x = 1 + land * 0.35;
-      body.position.y = moving ? Math.abs(Math.sin(cycle)) * 0.1 : Math.sin(t * 2) * 0.035;
+      body.position.y = mode.gliding
+        ? 0.12 + Math.sin(t * 3.2) * 0.05
+        : moving
+          ? Math.abs(Math.sin(cycle)) * 0.1
+          : Math.sin(t * 2) * 0.035;
       body.rotation.x = mode.airborne ? -0.16 : 0;
-      body.rotation.z = mode.drying ? Math.sin(t * 45) * 0.14 : Math.sin(t * 2) * 0.025;
+      body.rotation.z = mode.drying
+        ? Math.sin(t * 45) * 0.14
+        : mode.gliding
+          ? Math.sin(t * 2.4) * 0.08
+          : Math.sin(t * 2) * 0.025;
       head.rotation.y = Math.sin(t * 0.8) * 0.08;
-      head.rotation.x = mode.talking ? Math.sin(t * 7) * 0.08 : Math.sin(t * 1.4) * 0.025;
+      head.rotation.x =
+        (mode.talking ? Math.sin(t * 7) * 0.08 : Math.sin(t * 1.4) * 0.025) +
+        (mode.gliding ? 0.16 : 0);
       const blink = Math.sin(t * 0.77) > 0.995 ? 0.08 : 1;
-      eyes.forEach((e) => (e.scale.y = 0.285 * blink));
+      eyes.forEach((e) => (e.scale.y = blink));
       arms.forEach((a, i) => {
         a.rotation.x = mode.gliding
           ? -1.9
@@ -225,16 +194,26 @@ export function createPip() {
               ? Math.sin(cycle + i * Math.PI) * 0.45
               : 0),
       );
-      tail.rotation.z = Math.sin(t * 2.8) * 0.15;
-      tail.rotation.x = mode.gliding ? -0.6 : Math.sin(t * 2) * 0.09;
-      ribbon.rotation.y = Math.sin(t * 5) * 0.2;
-      ears.forEach((e, i) => (e.rotation.z = (i ? -0.23 : 0.23) + Math.sin(t * 2.7 + i) * 0.07));
+      tail.rotation.z = Math.sin(t * 2.8) * (mode.gliding ? 0.32 : 0.15);
+      tail.rotation.x = mode.gliding ? -0.5 : Math.sin(t * 2) * 0.09;
+      ears.forEach((e, i) => {
+        const s = i ? 1 : -1;
+        let angle = -s * 0.92 + Math.sin(t * 2.4 + i) * 0.06;
+        if (mode.gliding) angle = -s * (0.06 + Math.sin(t * 8 + i) * 0.17);
+        else if (mode.airborne) angle = -s * (0.32 + Math.sin(t * 2.4) * 0.08);
+        else if (mode.drying) angle = -s * 0.92 + Math.sin(t * 38 + i * 2) * 0.3;
+        else if (moving) angle += Math.sin(cycle + i) * 0.07;
+        e.rotation.z = angle;
+        e.rotation.x = mode.gliding ? -0.12 + Math.sin(t * 8 + i) * 0.08 : 0.06;
+      });
       glider.visible = !!mode.gliding;
       shadow.visible = !mode.airborne;
       glider.rotation.z = Math.sin(t * 3) * 0.045;
+      glider.position.y = 1.98 + body.position.y;
     },
   };
 }
+
 export function createFriend(index) {
   const colors = ['#a66c47', '#e394ae', '#ffe2a0', '#9b81cd', '#c78758'];
   const g = new THREE.Group(),

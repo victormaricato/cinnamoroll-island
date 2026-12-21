@@ -64,10 +64,13 @@ function clearCharacter(bounds, width, height) {
 async function titlePose(page, mobile = false) {
   await page.waitForFunction(() => window.__game.getPresentation().bodyPitch < -0.1);
   const view = await presentation(page);
+  assert.equal(await page.title(), 'Cinnamoroll: Cloudberry Island');
+  assert.ok(await page.locator('.title-note').isVisible(), 'fan disclaimer is visible');
+  assert.match(await page.locator('.title-note').innerText(), /not affiliated with Sanrio/i);
   assert.ok(view.bodyPitch < -0.1, 'title uses the airborne pose');
   assert.equal(view.glider, false, 'title leaves the original gameplay glider folded');
   assert.match(await page.locator('.tagline').textContent(), /lost its five Sugar Stars/);
-  assert.match(await page.locator('.tagline').innerText(), /Sugar Stars\.\s+Help Pip/);
+  assert.match(await page.locator('.tagline').innerText(), /Sugar Stars\.\s+Help Cinnamoroll/);
   if (mobile) {
     const copy = await page.locator('.tagline').boundingBox();
     const start = await page.locator('#start').boundingBox();
@@ -156,7 +159,7 @@ try {
   );
   await page.keyboard.up('KeyW');
   const after = (await state(page)).player;
-  assert.ok(Math.hypot(after.x - before.x, after.z - before.z) > 1, 'W moves Pip');
+  assert.ok(Math.hypot(after.x - before.x, after.z - before.z) > 1, 'W moves Cinnamoroll');
   await page.keyboard.press('Space');
   await page.waitForFunction((floor) => window.__game.getState().player.y > floor + 0.3, after.y, {
     timeout: 4500,
@@ -172,7 +175,7 @@ try {
     window.__game.face(0);
     window.__game.setView(0.55, 0.18, 7.2);
   });
-  await capture(page, '11-pip-closeup');
+  await capture(page, '11-cinnamoroll-closeup');
   const closeup = await presentation(page);
   clearCharacter(closeup.pip, 1440, 900);
   assert.ok(closeup.pip.bottom - closeup.pip.top > 350, 'close-up shows facial detail');
@@ -185,15 +188,15 @@ try {
   await closeDialogue(page);
   await page.evaluate(() => {
     const p = window.__game.waypoint('npc', 0);
-    window.__game.teleport(p.x - 5.2, p.y, p.z - 0.2);
+    window.__game.teleport(p.x - 6.6, p.y, p.z - 0.2);
     window.__game.face(-0.3);
-    window.__game.setView(-0.4, 0.23, 8.8, { x: 1.75, y: 0, z: -0.75 });
+    window.__game.setView(-0.4, 0.23, 8.8, { x: 2.45, y: 0, z: -0.75 });
   });
   await capture(page, '13-friends-bramble');
   const friends = await presentation(page);
   clearCharacter(friends.pip, 1440, 900);
   clearCharacter(friends.bramble, 1440, 900);
-  assert.ok(friends.pip.right < friends.bramble.left, 'Pip does not obscure Bramble');
+  assert.ok(friends.pip.right < friends.bramble.left, 'Cinnamoroll does not obscure Bramble');
   await page.evaluate(() => window.__game.setView(0, 0.32, 9));
   await gather(page, 0);
   await introduce(page, 1);
@@ -201,12 +204,12 @@ try {
   await waypoint(page, 'updraft');
   await page.waitForFunction(() => window.__game.getState().player.y > 7);
   await page.keyboard.down('ShiftLeft');
-  await page.keyboard.down('KeyD');
+  await page.keyboard.down('KeyW');
   await page.waitForFunction(() => window.__game.getState().player.gliding);
   await page.evaluate(() => window.__game.setView(0.6, 0.3, 12));
   await capture(page, '03-glide');
   await page.keyboard.up('ShiftLeft');
-  await page.keyboard.up('KeyD');
+  await page.keyboard.up('KeyW');
   await waypoint(page, 'pond');
   await page.waitForFunction(() => window.__game.getState().player.swimming);
   await capture(page, '04-pond');
@@ -243,7 +246,7 @@ try {
   assert.ok(Math.abs(shake.shakeAngle - shakeBefore.shakeAngle) > 0.01, 'shake is animated');
   assert.ok(
     shake.droplets > 10,
-    `visible droplets outside Pip accompany the shake: ${shake.droplets}, peak ${mostDroplets}`,
+    `visible droplets outside Cinnamoroll accompany the shake: ${shake.droplets}, peak ${mostDroplets}`,
   );
   clearCharacter(shake.pip, 1440, 900);
   assert.equal((await presentation(page)).drying, true, 'capture occurs during the shake');
@@ -344,6 +347,8 @@ try {
   });
   await phone.waitForFunction(() => window.__game.getState().player.gliding);
   await capture(phone, '10-mobile-play');
+  const span = (await presentation(phone)).pip;
+  assert.ok(span.left > 5 && span.right < 385, `portrait glide fits: ${JSON.stringify(span)}`);
   await touchSession.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
   assert.equal(
     await phone.evaluate(() => document.documentElement.scrollHeight > innerHeight),

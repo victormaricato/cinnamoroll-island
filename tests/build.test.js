@@ -7,7 +7,7 @@ test('introduction names the Star Festival lantern and its five lost Sugar Stars
   const title = fs.readFileSync('index.html', 'utf8').match(/class="tagline">([\s\S]*?)<\/p>/)[1];
   assert.match(
     title.replace(/<br\s*\/>/g, ''),
-    /Sugar Stars\.\s+Help Pip/,
+    /Sugar Stars\.\s+Help Cinnamoroll/,
     'mobile keeps sentence spacing',
   );
   for (const text of [title, QUESTS[0].lines[0]]) {

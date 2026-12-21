@@ -86,7 +86,7 @@ test('future quests cannot be skipped and corrupt progression is rejected', () =
     null,
   );
 });
-test('analog movement has gradual speed and updrafts require the leaf', () => {
+test('analog movement has gradual speed and updrafts require the ears', () => {
   const slow = { x: 0, y: 2, z: 0, vy: 0, grounded: true },
     fast = { ...slow };
   stepMotion(slow, { x: 0.25, z: 0 }, 0.1, 2, false);
@@ -109,7 +109,7 @@ test('platform support catches descents but never snaps an ascending player upwa
 
 test('pond guidance leads to lift until high enough to glide to the star', async () => {
   const { pondWaypoint } = await import('../src/quests.js');
-  assert.equal(pondWaypoint({ x: 12, y: 2, z: 12 }).label, 'Leaf-lift');
+  assert.equal(pondWaypoint({ x: 12, y: 2, z: 12 }).label, 'Ear-lift');
   assert.equal(pondWaypoint({ x: 13, y: 10, z: 6 }).label, 'Ride the breeze');
   assert.equal(pondWaypoint({ x: 13, y: 17, z: 6 }), null);
   assert.equal(pondWaypoint({ x: 29, y: 10, z: 0 }), null);

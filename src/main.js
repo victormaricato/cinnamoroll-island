@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import './style.css';
 import { createWorld } from './world.js';
 import { terrainHeight } from './terrain.js';
-import { createPip, createFriend } from './character.js';
+import { createCinnamoroll, createFriend } from './character.js';
 import { starMesh, cloud, random } from './art.js';
 import {
   QUESTS,
@@ -40,7 +40,7 @@ const scene = new THREE.Scene();
 scene.fog = new THREE.Fog('#91bbb8', 85, 220);
 const camera = new THREE.PerspectiveCamera(48, innerWidth / innerHeight, 0.1, 650);
 const world = createWorld(scene);
-const pip = createPip();
+const pip = createCinnamoroll();
 scene.add(pip.root);
 const titleCloud = cloud(scene, 8, 6.8, 15, 1.6);
 const follow = new FollowCamera(camera),
@@ -156,7 +156,7 @@ function start() {
   ui.toast(
     saved
       ? 'Welcome back, little adventurer.'
-      : 'Bramble is waiting by the bakery. Follow the little star.',
+      : 'Bramble is waiting by the café. Follow the little star.',
   );
   if (state.finale) gatherFriends();
   persist();
@@ -214,7 +214,7 @@ function interaction() {
           ...q,
           lines: [
             state.finale
-              ? 'Look at all that light. You did something wonderful, Pip.'
+              ? 'Look at all that light. You did something wonderful, Cinnamoroll.'
               : 'A star found its way home. Keep going, little friend.',
           ],
         };
@@ -226,8 +226,7 @@ function interaction() {
       }
       dialogue.open(q, () => {
         refresh();
-        if (j === 1 && state.glide)
-          ui.toast('Golden leaf unlocked · Hold Shift / Glide in the air');
+        if (j === 1 && state.glide) ui.toast('Ears unlocked · Hold Shift / Glide in the air');
       });
       return;
     }
@@ -462,7 +461,9 @@ function frame(now) {
     const mobile = innerWidth < 600;
     const landscape = innerWidth / innerHeight > 1.9;
     pip.root.position.set(8, 7.95 + Math.sin(elapsed * 0.7) * 0.13, 15);
-    pip.root.scale.setScalar(mobile ? 1.55 : landscape ? 1.65 : 2.2);
+    // Keep the full ear span inside tall portrait viewports throughout the idle sway.
+    const portraitScale = Math.min(1.55, (2.85 * innerWidth) / innerHeight);
+    pip.root.scale.setScalar(mobile ? portraitScale : landscape ? 1.65 : 2.2);
     pip.root.rotation.y = 0.12 + Math.sin(elapsed * 0.35) * 0.1;
     pip.update(elapsed, dt, { grounded: false, airborne: true });
     titleCloud.position.y = 6.8 + Math.sin(elapsed * 0.7) * 0.13;

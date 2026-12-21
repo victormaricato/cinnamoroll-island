@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { createWorld } from '../src/world.js';
-import { createPip, createFriend } from '../src/character.js';
+import { createCinnamoroll, createFriend } from '../src/character.js';
 import { terrainHeight } from '../src/terrain.js';
 import { QUESTS, MAZE_ROUTE } from '../src/quests.js';
 test('procedural world builds finite geometry, batches static art, and supplies reachable summit steps', () => {
@@ -72,8 +72,8 @@ test('procedural world builds finite geometry, batches static art, and supplies 
     globalThis.document = oldDocument;
   }
 });
-test('Pip and five distinct friends animate with finite transforms', () => {
-  const pip = createPip();
+test('Cinnamoroll and five distinct friends animate with finite transforms', () => {
+  const pip = createCinnamoroll();
   for (const mode of [
     { grounded: true },
     { speed: 7, grounded: true },
@@ -94,11 +94,20 @@ test('Pip and five distinct friends animate with finite transforms', () => {
   assert.equal(pip.glider.visible, false);
   pip.update(3, 0.016, { gliding: true });
   assert.equal(pip.glider.visible, true);
+  assert.ok(pip.ears.every((ear) => Math.abs(ear.rotation.z) < 0.25));
+  pip.update(0, 0.016, { grounded: true });
+  assert.ok(pip.ears.every((ear) => Math.abs(ear.rotation.z) > 0.5));
+  const eyes = pip.head.children.filter((part) => part.name === 'eye');
+  assert.equal(eyes.length, 2, 'each iris, pupil and glint blink together');
+  pip.update(2.04, 0.016, { grounded: true });
+  assert.ok(eyes.every((eye) => eye.scale.y < 0.15));
+  pip.update(3, 0.016, { grounded: true });
+  assert.ok(eyes.every((eye) => eye.scale.y === 1));
   for (let i = 0; i < 5; i++) assert.ok(createFriend(i).children.length > 10);
 });
 
-test('airborne presentation lifts Pip into a pose and resets cleanly for play', () => {
-  const pip = createPip();
+test('airborne presentation lifts Cinnamoroll into a pose and resets cleanly for play', () => {
+  const pip = createCinnamoroll();
   pip.update(1, 0.016, { grounded: false, airborne: true });
   const body = pip.root.children[0];
   assert.ok(body.rotation.x < -0.1, 'airborne body leans into the breeze');

@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { FollowCamera } from '../src/camera.js';
 import { terrainHeight } from '../src/terrain.js';
 
-test('default follow framing gives Pip readable detail while retaining headroom', () => {
+test('default follow framing gives Cinnamoroll readable detail while retaining headroom', () => {
   const camera = new THREE.PerspectiveCamera(48, 1440 / 900, 0.1, 650);
   const follow = new FollowCamera(camera);
   const p = { x: 0, y: terrainHeight(0, 16), z: 16 };
@@ -12,8 +12,19 @@ test('default follow framing gives Pip readable detail while retaining headroom'
   camera.updateMatrixWorld();
   const feet = new THREE.Vector3(p.x, p.y, p.z).project(camera);
   const ears = new THREE.Vector3(p.x, p.y + 3.2, p.z).project(camera);
-  assert.ok((ears.y - feet.y) / 2 > 0.36, 'Pip fills at least 36% of viewport height');
+  assert.ok((ears.y - feet.y) / 2 > 0.36, 'Cinnamoroll fills at least 36% of viewport height');
   assert.ok(ears.y < 0.8 && feet.y > -0.8, 'full silhouette has breathing room');
+});
+
+test('portrait follow keeps both gliding ears on screen at the default zoom', () => {
+  const camera = new THREE.PerspectiveCamera(48, 390 / 844, 0.1, 650);
+  const follow = new FollowCamera(camera);
+  follow.update(1 / 60, { x: 0, y: 10, z: 0 }, null, []);
+  camera.updateMatrixWorld();
+  for (const side of [-1, 1]) {
+    const tip = new THREE.Vector3(side * 3.15, 12.6, 0.35).project(camera);
+    assert.ok(Math.abs(tip.x) < 0.94, `ear tip projects to ${tip.x}`);
+  }
 });
 
 test('close framing supports a group midpoint and retains terrain and obstacle clearance', () => {

@@ -347,7 +347,7 @@ export function createWorld(scene) {
     wind.add(ring);
   }
   animated.push({ type: 'wind', obj: wind });
-  textSign(scene, 'LEAF-LIFT ↑', 13, 3.2, 9, 3.3, 0.85);
+  textSign(scene, 'EAR-LIFT ↑', 13, 3.2, 9, 3.3, 0.85);
   path(
     [
       [12, 12],
