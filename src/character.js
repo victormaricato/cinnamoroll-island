@@ -7,8 +7,8 @@ export function createPip() {
   const teal = '#43c9bb',
     dark = '#269b9c',
     apricot = '#ffc591';
-  const torso = ellipsoid(body, teal, 0, 1.05, 0, 0.64, 0.78, 0.48);
-  ellipsoid(body, apricot, 0, 1.04, 0.395, 0.43, 0.55, 0.15);
+  const torso = ellipsoid(body, teal, 0, 1.05, 0, 0.67, 0.86, 0.6);
+  ellipsoid(body, apricot, 0, 1.04, 0.51, 0.45, 0.61, 0.17);
   const head = new THREE.Group();
   head.position.y = 1.98;
   body.add(head);
@@ -77,7 +77,8 @@ export function createPip() {
     legs.push(foot);
   }
   const tail = new THREE.Group();
-  tail.position.set(0, 0.68, -0.34);
+  tail.position.set(0, 0.58, -0.5);
+  tail.scale.setScalar(0.86);
   body.add(tail);
   tube(
     tail,
@@ -138,9 +139,16 @@ export function createPip() {
   leafShape.quadraticCurveTo(1.7, 1.7, 2.4, 0);
   leafShape.quadraticCurveTo(0, -0.75, -2.4, 0);
   const leaf = new THREE.Mesh(
-    new THREE.ShapeGeometry(leafShape, 24),
+    new THREE.ShapeGeometry(leafShape, 16),
     material('#f9cb54', { side: THREE.DoubleSide, roughness: 0.5 }),
   );
+  const leafPositions = leaf.geometry.attributes.position;
+  for (let i = 0; i < leafPositions.count; i++) {
+    const x = leafPositions.getX(i),
+      y = leafPositions.getY(i);
+    leafPositions.setZ(i, 0.48 * Math.max(0, 1 - (x / 2.4) ** 2) + 0.08 * y);
+  }
+  leaf.geometry.computeVertexNormals();
   leaf.rotation.x = -Math.PI / 2;
   glider.add(leaf);
   tube(

@@ -12,7 +12,7 @@ export const QUESTS = [
     star: [-22, 0, -12],
     lines: [
       'Oh, Pip! The festival lantern has lost its five Sugar Stars.',
-      'One landed in my garden maze. Follow the butter-yellow flowers. I’ll keep a bun warm for you.',
+      'One landed in my garden maze. Follow the golden garden path. I’ll keep a bun warm for you.',
     ],
   },
   {
@@ -160,3 +160,17 @@ export function loadGame(storage) {
     return null;
   }
 }
+
+export function pondWaypoint(p) {
+  if (p.y >= 16 || (p.y >= 9.5 && Math.hypot(p.x - 29, p.z) < 4)) return null;
+  if (Math.hypot(p.x - 13, p.z - 6) < 3.6) return { x: 13, y: 16, z: 6, label: 'Ride the breeze' };
+  if (p.y > 10) return null;
+  return { x: 13, y: 2, z: 6, label: 'Leaf-lift' };
+}
+
+export const MAZE_ROUTE = [
+  [-16, 0],
+  [-18, -7],
+  [-18, -12],
+  [-22, -12],
+];

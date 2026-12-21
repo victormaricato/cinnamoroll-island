@@ -9,3 +9,5 @@ playwright-report/
 .DS_Store
 
 tmp-llm/
+tasks/
+Cloudberry-Island.html

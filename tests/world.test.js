@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { createWorld } from '../src/world.js';
 import { createPip, createFriend } from '../src/character.js';
 import { terrainHeight } from '../src/terrain.js';
-import { QUESTS } from '../src/quests.js';
+import { QUESTS, MAZE_ROUTE } from '../src/quests.js';
 test('procedural world builds finite geometry, batches static art, and supplies reachable summit steps', () => {
   const oldDocument = globalThis.document;
   globalThis.document = {
@@ -47,6 +47,22 @@ test('procedural world builds finite geometry, batches static art, and supplies 
           }
       }
     }
+    for (let i = 1; i < MAZE_ROUTE.length; i++) {
+      const a = MAZE_ROUTE[i - 1],
+        b = MAZE_ROUTE[i];
+      for (let t = 0; t <= 1; t += 0.025) {
+        const x = a[0] + (b[0] - a[0]) * t,
+          z = a[1] + (b[1] - a[1]) * t;
+        assert.ok(
+          world.colliders.every((c) => Math.hypot(x - c.x, z - c.z) > c.r + 0.38),
+          'marked maze route clears real collisions',
+        );
+      }
+    }
+    for (const q of [QUESTS[2], QUESTS[3], QUESTS[4]]) {
+      const destination = world.platforms.find((p) => p.x === q.star[0] && p.z === q.star[2]);
+      assert.ok(reachable.has(destination), `${q.place} has a connected platform route`);
+    }
     const summit = world.platforms.find((p) => p.x === -38 && p.z === -54);
     assert.ok(reachable.has(summit), 'summit connected by jumpable steps');
     for (const q of QUESTS) assert.ok(Number.isFinite(terrainHeight(q.npc[0], q.npc[2])));
@@ -79,4 +95,19 @@ test('Pip and five distinct friends animate with finite transforms', () => {
   pip.update(3, 0.016, { gliding: true });
   assert.equal(pip.glider.visible, true);
   for (let i = 0; i < 5; i++) assert.ok(createFriend(i).children.length > 10);
+});
+
+test('grass uses tapered low-cost blades with a grounded base', async () => {
+  const { createGrass } = await import('../src/grass.js');
+  const scene = new THREE.Scene();
+  createGrass(scene);
+  const mesh = scene.children[0],
+    positions = mesh.geometry.attributes.position;
+  assert.ok(mesh.geometry.index.count / 3 <= 3, 'at most three triangles per blade');
+  let top = -Infinity,
+    topWidth = 0;
+  for (let i = 0; i < positions.count; i++) top = Math.max(top, positions.getY(i));
+  for (let i = 0; i < positions.count; i++) if (positions.getY(i) === top) topWidth++;
+  assert.equal(topWidth, 1, 'single pointed tip');
+  assert.ok(mesh.instanceColor, 'patches vary in color');
 });

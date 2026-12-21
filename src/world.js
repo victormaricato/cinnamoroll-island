@@ -14,6 +14,7 @@ import {
 import { createTerrain, terrainHeight } from './terrain.js';
 import { createWater } from './water.js';
 import { createGrass } from './grass.js';
+import { MAZE_ROUTE } from './quests.js';
 export function createWorld(scene) {
   const rand = random(99),
     platforms = [],
@@ -23,9 +24,9 @@ export function createWorld(scene) {
   createTerrain(scene);
   const water = createWater(scene),
     grass = createGrass(scene);
-  const hemi = new THREE.HemisphereLight('#e2f9ff', '#b6ab69', 2.5);
+  const hemi = new THREE.HemisphereLight('#c7e9ff', '#365742', 1.35);
   scene.add(hemi);
-  const sun = new THREE.DirectionalLight('#fff1cf', 3.5);
+  const sun = new THREE.DirectionalLight('#ffe6b8', 2.4);
   sun.position.set(-35, 65, 38);
   sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);
@@ -50,7 +51,7 @@ export function createWorld(scene) {
       vertexShader:
         'varying vec3 p;void main(){p=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
       fragmentShader:
-        'varying vec3 p;void main(){float h=smoothstep(-30.,250.,p.y);gl_FragColor=vec4(mix(vec3(1.,.93,.76),vec3(.48,.79,.91),h),1.);}',
+        'varying vec3 p;void main(){float h=smoothstep(-30.,250.,p.y);gl_FragColor=vec4(mix(vec3(.83,.89,.77),vec3(.16,.48,.70),h),1.);}',
     }),
   );
   scene.add(sky);
@@ -89,12 +90,7 @@ export function createWorld(scene) {
       }
     }
   }
-  path([
-    [0, 16],
-    [-6, 7],
-    [-16, 0],
-    [-22, -12],
-  ]);
+  path([[0, 16], [-6, 7], ...MAZE_ROUTE]);
   path([
     [-6, 7],
     [6, 12],
@@ -192,7 +188,26 @@ export function createWorld(scene) {
       colliders.push({ x: xx, z: zz, r: 0.58 });
     }
   }
+  function contact(x, z, radius) {
+    const geometry = new THREE.CircleGeometry(radius, 24);
+    geometry.rotateX(-Math.PI / 2);
+    const pos = geometry.attributes.position;
+    for (let i = 0; i < pos.count; i++)
+      pos.setY(i, terrainHeight(x + pos.getX(i), z + pos.getZ(i)) + 0.045);
+    const shadow = new THREE.Mesh(
+      geometry,
+      new THREE.MeshBasicMaterial({
+        color: '#173d38',
+        transparent: true,
+        opacity: 0.18,
+        depthWrite: false,
+      }),
+    );
+    shadow.position.set(x, 0, z);
+    scene.add(shadow);
+  }
   function tree(x, z, s = 1) {
+    contact(x, z, 2.2 * s);
     const h = terrainHeight(x, z);
     const g = new THREE.Group();
     g.position.set(x, h, z);
@@ -209,13 +224,13 @@ export function createWorld(scene) {
       ],
       0.2,
     );
-    const col = ['#58aaa0', '#65b797', '#7bc69a'][Math.floor(rand() * 3)];
+    const col = ['#287a70', '#37845c', '#519451'][Math.floor(rand() * 3)];
     ellipsoid(g, col, 0, 5, 0, 2.3, 2.4, 2);
     ellipsoid(g, col, -1.3, 4.3, 0.1, 1.5, 1.6, 1.6);
-    ellipsoid(g, '#8dd3a4', 1, 5.4, 0.2, 1.55, 1.6, 1.6);
+    ellipsoid(g, '#75aa66', 1, 5.4, 0.2, 1.55, 1.6, 1.6);
     tube(
       g,
-      '#b0dfab',
+      '#a1bf78',
       [
         [0.7, 6.4, 1.55],
         [0.1, 6.8, 1.7],
@@ -324,15 +339,24 @@ export function createWorld(scene) {
   scene.add(wind);
   for (let i = 0; i < 5; i++) {
     const ring = new THREE.Mesh(
-      new THREE.TorusGeometry(1.6, 0.025, 5, 48, Math.PI * 1.6),
-      material('#e7ffcf', { transparent: true, opacity: 0.65 }),
+      new THREE.TorusGeometry(2.4, 0.055, 5, 32, Math.PI * 1.6),
+      material('#e4b955', { transparent: true, opacity: 0.85 }),
     );
     ring.rotation.x = Math.PI / 2;
     ring.position.y = i * 1.6;
     wind.add(ring);
   }
   animated.push({ type: 'wind', obj: wind });
-  textSign(scene, 'LEAF-LIFT', 12, 3, 9, 2.5, 0.65);
+  textSign(scene, 'LEAF-LIFT ↑', 13, 3.2, 9, 3.3, 0.85);
+  path(
+    [
+      [12, 12],
+      [13, 6],
+    ],
+    '#e0bd76',
+    1.1,
+  );
+  for (const x of [10, 16]) cylinder(scene, '#b98845', x, 2.1, 8, 0.12, 0.16, 2.3);
   // Waterfall arch and a staircase behind its transparent falling curtain.
   for (const x of [40, 51]) {
     ellipsoid(scene, '#90ada3', x, 5, -36, 3.2, 5, 4);
@@ -370,9 +394,9 @@ export function createWorld(scene) {
   // Open-front crystal grotto, with a readable light trail.
   for (let i = 0; i < 9; i++) {
     const a = Math.PI * 0.05 + (i / 8) * Math.PI * 0.9;
-    ellipsoid(scene, '#879ca7', 28 + Math.cos(a) * 8, 4, -57 - Math.sin(a) * 6, 3, 4, 3);
+    ellipsoid(scene, '#30394f', 28 + Math.cos(a) * 8, 4, -57 - Math.sin(a) * 6, 3, 4, 3);
   }
-  ellipsoid(scene, '#94a7ac', 28, 8, -60, 8, 1.5, 5);
+  ellipsoid(scene, '#35435a', 28, 8, -60, 8, 1.5, 5);
   for (let i = 0; i < 16; i++) {
     const x = 27 + Math.sin(i * 1.8) * 4,
       z = -45 - i * 0.8,
@@ -381,7 +405,7 @@ export function createWorld(scene) {
       new THREE.ConeGeometry(0.3 + (i % 3) * 0.12, 1.1 + (i % 3) * 0.4, 5),
       material(i % 2 ? '#b6a1f5' : '#80e4da', {
         emissive: i % 2 ? '#8b6ccc' : '#3bb8bb',
-        emissiveIntensity: 0.65,
+        emissiveIntensity: 0.35,
         roughness: 0.25,
       }),
     );
@@ -389,11 +413,11 @@ export function createWorld(scene) {
     crystal.rotation.z = Math.sin(i) * 0.3;
     scene.add(crystal);
   }
-  const glow = new THREE.PointLight('#a398ff', 18, 18);
+  const glow = new THREE.PointLight('#9271ff', 10, 15);
   glow.position.set(28, 4, -55);
   scene.add(glow);
   platforms.push({ x: 28, z: -56, y: 3, r: 2.3 });
-  cylinder(scene, '#829daa', 28, 2.6, -56, 2.3, 2.5, 0.8);
+  cylinder(scene, '#3d526b', 28, 2.6, -56, 2.3, 2.5, 0.8);
   // Giant cinnamon roots wrap a real climbable spiral around the summit.
   const sx = -38,
     sz = -54;

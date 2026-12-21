@@ -98,3 +98,24 @@ test('analog movement has gradual speed and updrafts require the leaf', () => {
   stepMotion(p, { x: 0, z: 0, updraft: true }, 0.1, 2, true);
   assert.ok(p.y > 2);
 });
+
+test('platform support catches descents but never snaps an ascending player upward', async () => {
+  const { platformGround } = await import('../src/physics.js');
+  const platforms = [{ x: 0, z: 0, y: 10, r: 3 }];
+  assert.equal(platformGround({ x: 0, z: 0, vy: -8 }, 10.2, 1, platforms), 10);
+  assert.equal(platformGround({ x: 0, z: 0, vy: 7 }, 9.7, 1, platforms), 1);
+  assert.equal(platformGround({ x: 4, z: 0, vy: -2 }, 10, 1, platforms), 1);
+});
+
+test('pond guidance leads to lift until high enough to glide to the star', async () => {
+  const { pondWaypoint } = await import('../src/quests.js');
+  assert.equal(pondWaypoint({ x: 12, y: 2, z: 12 }).label, 'Leaf-lift');
+  assert.equal(pondWaypoint({ x: 13, y: 10, z: 6 }).label, 'Ride the breeze');
+  assert.equal(pondWaypoint({ x: 13, y: 17, z: 6 }), null);
+  assert.equal(pondWaypoint({ x: 29, y: 10, z: 0 }), null);
+  const p = { x: 13, y: 17, z: 6, vy: 0, grounded: false };
+  const distance = Math.hypot(16, -6);
+  for (let i = 0; i < Math.ceil(distance / 7 / 0.016); i++)
+    stepMotion(p, { x: 16 / distance, z: -6 / distance, glide: true }, 0.016, -2, true);
+  assert.ok(p.y > 10, 'glide from lift clears destination cloud');
+});

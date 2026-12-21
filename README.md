@@ -90,7 +90,7 @@ Teleporting moves Pip; it does not complete quests or inject progress. The tests
 
 ## Validation and limitations
 
-- Unit tests were first run RED before implementation, then passed. Current suite: **9 passing tests** covering quest/save/movement behavior, analog speed, progression rejection, geometry construction, summit platform connectivity, animations, icons, and manifest paths.
+- Unit tests were first run RED before implementation, then passed. Current suite: **12 passing tests** covering quest/save/movement behavior, analog speed, progression rejection, geometry construction, summit platform connectivity, animations, icons, and manifest paths.
 - **Production build passes.** Preview successfully starts and responds on localhost under the E2E runner.
 - Headless Chrome passed the desktop journey, touch controls, offline launch and ten screenshot checks. E2E uses debug waypoints to visit the actual quest triggers rather than manually walking between them.
 - The illustrated app icon was generated and visually inspected. No game screenshots are fabricated.

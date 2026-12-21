@@ -6,6 +6,7 @@ import { createPip, createFriend } from './character.js';
 import { starMesh, cloud, random } from './art.js';
 import {
   QUESTS,
+  pondWaypoint,
   freshState,
   currentQuest,
   talkTo,
@@ -15,7 +16,7 @@ import {
   loadGame,
   SAVE_KEY,
 } from './quests.js';
-import { stepMotion, jump } from './physics.js';
+import { stepMotion, jump, platformGround } from './physics.js';
 import { Input } from './input.js';
 import { AudioGarden } from './audio.js';
 import { Dialogue } from './dialogue.js';
@@ -32,11 +33,11 @@ const renderer = new THREE.WebGLRenderer({
 });
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.13;
+renderer.toneMappingExposure = 0.96;
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 const scene = new THREE.Scene();
-scene.fog = new THREE.Fog('#c8e4d5', 70, 190);
+scene.fog = new THREE.Fog('#91bbb8', 85, 220);
 const camera = new THREE.PerspectiveCamera(48, innerWidth / innerHeight, 0.1, 650);
 const world = createWorld(scene);
 const pip = createPip();
@@ -179,6 +180,10 @@ function target() {
     const p = friends[i].position;
     return { x: p.x, y: p.y, z: p.z, label: QUESTS[i].name };
   }
+  if (i === 1) {
+    const waypoint = pondWaypoint(player);
+    if (waypoint) return waypoint;
+  }
   const g = starObjects[i];
   return { x: g.position.x, y: g.position.y - 1.25, z: g.position.z, label: 'Sugar Star' };
 }
@@ -248,6 +253,9 @@ function interaction() {
     gatherFriends();
     persist();
     finaleOpen = true;
+    $('#hud').hidden = true;
+    $('#touch-controls').hidden = true;
+    ui.prompt('');
     $('#finale').hidden = false;
     input.clear();
   }
@@ -323,6 +331,7 @@ $('#reset').onclick = () => {
 $('#free-roam').onclick = () => {
   finaleOpen = false;
   $('#finale').hidden = true;
+  ui.showPlay(input.touch);
   ui.toast('The island is yours. Thank you for playing.');
 };
 function gatherFriends() {
@@ -333,11 +342,7 @@ function gatherFriends() {
   });
 }
 function groundAt(p, previousY) {
-  let h = terrainHeight(p.x, p.z);
-  for (const pl of world.platforms)
-    if (Math.hypot(p.x - pl.x, p.z - pl.z) < pl.r && previousY >= pl.y - 0.45 && p.vy <= 1)
-      h = Math.max(h, pl.y);
-  return h;
+  return platformGround(p, previousY, terrainHeight(p.x, p.z), world.platforms);
 }
 function updatePlay(dt) {
   if (paused || finaleOpen) return;
@@ -433,6 +438,7 @@ function updatePlay(dt) {
 }
 function resize() {
   camera.aspect = innerWidth / innerHeight;
+  camera.fov = camera.aspect > 1.9 ? 40 : 48;
   camera.updateProjectionMatrix();
   renderer.setSize(innerWidth, innerHeight);
   renderer.setPixelRatio(Math.min(devicePixelRatio, input.touch ? 1.5 : 2));
@@ -453,8 +459,9 @@ function frame(now) {
   if (playing) updatePlay(dt);
   else {
     const mobile = innerWidth < 600;
+    const landscape = innerWidth / innerHeight > 1.9;
     pip.root.position.set(8, 7 + Math.sin(elapsed * 0.7) * 0.13, 15);
-    pip.root.scale.setScalar(mobile ? 1.75 : 2.2);
+    pip.root.scale.setScalar(mobile ? 1.75 : landscape ? 1.65 : 2.2);
     pip.root.rotation.y = 0.12 + Math.sin(elapsed * 0.35) * 0.1;
     pip.update(elapsed, dt, { grounded: true });
     titleCloud.position.y = 6.8 + Math.sin(elapsed * 0.7) * 0.13;

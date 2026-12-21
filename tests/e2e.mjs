@@ -132,7 +132,9 @@ try {
   const after = (await state(page)).player;
   assert.ok(Math.hypot(after.x - before.x, after.z - before.z) > 1, 'W moves Pip');
   await page.keyboard.press('Space');
-  await page.waitForTimeout(120);
+  await page.waitForFunction((floor) => window.__game.getState().player.y > floor + 0.3, after.y, {
+    timeout: 4500,
+  });
   assert.ok((await state(page)).player.y > after.y + 0.3, 'Space jumps');
   await page.keyboard.press('Space');
   assert.equal((await state(page)).player.fluttered, true, 'second jump flutters');
@@ -178,8 +180,10 @@ try {
   await page.keyboard.press('KeyE');
   assert.equal((await state(page)).finale, true);
   assert.equal(await page.locator('#finale').isVisible(), true);
+  assert.equal(await page.locator('#hud').isVisible(), false, 'hide stale objectives at finale');
   await capture(page, '08-summit');
   await page.locator('#free-roam').click();
+  assert.equal(await page.locator('#hud').isVisible(), true, 'restore free roam controls');
   assert.equal(await page.locator('#finale').isVisible(), false);
   await page.reload();
   await page.waitForFunction(() => window.__game);
@@ -227,7 +231,9 @@ try {
     'touch joystick moves',
   );
   await phone.locator('#touch-jump').tap();
-  await phone.waitForTimeout(100);
+  await phone.waitForFunction(() => !window.__game.getState().player.grounded, null, {
+    timeout: 4500,
+  });
   assert.equal((await state(phone)).player.grounded, false, 'touch jump');
   await introduce(phone, 0, true);
   await gather(phone, 0, true);

@@ -7,7 +7,7 @@ export function material(color, opts = {}) {
     mats.set(key, new THREE.MeshStandardMaterial({ color, roughness: 0.8, ...opts }));
   return mats.get(key);
 }
-export const sphereGeo = new THREE.SphereGeometry(1, 20, 14);
+export const sphereGeo = new THREE.SphereGeometry(1, 14, 10);
 export function ellipsoid(parent, color, x, y, z, sx, sy, sz, opts = {}) {
   const m = new THREE.Mesh(sphereGeo, material(color, opts));
   m.position.set(x, y, z);

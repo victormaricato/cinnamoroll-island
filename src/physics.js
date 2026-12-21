@@ -31,3 +31,15 @@ export function stepMotion(p, input, dt, ground, unlocked) {
   } else p.grounded = false;
   return p;
 }
+
+export function platformGround(p, previousY, terrain, platforms) {
+  let height = terrain;
+  for (const platform of platforms)
+    if (
+      p.vy <= 0 &&
+      previousY >= platform.y - 0.15 &&
+      Math.hypot(p.x - platform.x, p.z - platform.z) < platform.r
+    )
+      height = Math.max(height, platform.y);
+  return height;
+}
